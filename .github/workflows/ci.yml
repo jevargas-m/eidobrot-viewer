@@ -35,3 +35,14 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
       - name: Draw with the OpenGL tracer
         run: xvfb-run -a build/viewer-min examples/tricorn.json --engine gpu --size 128 --quality 2 --save gpu.png
+
+  macos:
+    name: macOS, window and Metal
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S . -B build
+      - run: cmake --build build -j
+      - run: ctest --test-dir build --output-on-failure --verbose
+      - name: Draw with the best engine there is
+        run: build/viewer-min examples/tricorn.json --size 128 --quality 2 --save mac.png

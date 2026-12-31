@@ -30,12 +30,15 @@ static const char EXAMPLE_TRICORN[] = R\"json(@TRICORN@)json\";
 " @ONLY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS examples/classic.json examples/tricorn.json)
 
-add_library(core STATIC core/json.cpp core/recipe.cpp core/drawing.cpp core/tracer_cpu.cpp core/tracer_opengl.cpp)
+add_library(core STATIC core/json.cpp core/recipe.cpp core/drawing.cpp core/tracer_cpu.cpp)
+# The port: who walks the orbits on this platform's GPU. See ports/README.md
 if(APPLE AND VIEWER_GPU)
-  target_sources(core PRIVATE core/tracer_metal.mm)
-  set_source_files_properties(core/tracer_metal.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+  target_sources(core PRIVATE ports/macos/tracer_metal.mm)
+  set_source_files_properties(ports/macos/tracer_metal.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
   target_compile_definitions(core PUBLIC VIEWER_METAL)
   target_link_libraries(core PUBLIC "-framework Foundation" "-framework Metal")
+else()
+  target_sources(core PRIVATE ports/linux/tracer_opengl.cpp)     # Windows shares it. Without a GPU, it is built and never chosen
 endif()
 target_include_directories(core PUBLIC core ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_definitions(core PUBLIC VIEWER_VERSION="${PROJECT_VERSION}")
