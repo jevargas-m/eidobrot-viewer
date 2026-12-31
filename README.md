@@ -130,6 +130,49 @@ viewer-min recipe.json --info                       # only its settings and code
 
 All the options are in [docs/USAGE.md](docs/USAGE.md).
 
+## The logo is a fractal
+
+<div align="center">
+<img src="docs/images/logo-fractal.png" height="320" alt="A cat lying down, orange on navy: tail on the left, two ears and two dark eyes">
+
+*[`eb-x61a840wx9`](assets/logo.json), exactly as this viewer painted it.*
+</div>
+
+Nobody drew, traced or recolored the cat. It is a piece of a Buddhabrot of `z^2 + c` with two layers: one adds orange `#FF7A4D` for the body, and
+the other takes it away for the eyes, over navy `#15132B`. Paint it yourself:
+
+```bash
+viewer-min assets/logo.json --size 640 --save cat.png
+```
+
+<details>
+<summary><b><code>eb-x61a840wx9</code></b>, the whole recipe</summary>
+
+```json
+{
+  "format": "fractal-recipe/2",
+  "metadata": {"name": "The Eidobrot logo", "author": "Eidobrot", "code": "eb-x61a840wx9"},
+  "recipe": {
+    "model": {"name": "mandelbrot", "formula": "z^2 + c", "julia": 0.333333, "c": 0},
+    "render": {"name": "buddhabrot"},
+    "sampling": "metropolis",
+    "view": [-0.5, 0, 3],
+    "aspect": 1,
+    "frame": [0.1645902, 0.2051927, 1.6251055, 3.1085563],
+    "layers": [
+      {"iterations": [5, 9], "black": 0.992, "span": 0, "gamma": 20, "color": [-0.9176471, -0.4039216, -0.1333333]},
+      {"iterations": [50, 500], "black": 0.92, "span": 0, "gamma": 20, "color": [0.9176471, 0.4039216, 0.1333333]}
+    ],
+    "background": [0.0823529, 0.0745098, 0.1686275]
+  }
+}
+```
+
+</details>
+
+**That is what this viewer is for:** anyone can check that an image is really a fractal. Zoom, framing, screen, numeric precision and the random
+choice of orbits change small things, such as a few loose dots. The figure must be the same. More in [Validating](docs/VALIDATION.md).
+
 ## Two ports, one core
 
 Everything about recipes and color is shared, in [`core/`](core). A port is only the part that walks the orbits on that platform's GPU, and
