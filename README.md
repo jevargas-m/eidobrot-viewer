@@ -133,55 +133,45 @@ All the options are in [docs/USAGE.md](docs/USAGE.md).
 ## The logo is a fractal
 
 <div align="center">
-<img src="docs/images/logo-fractal.jpg" height="260" alt="A cat lying down, orange on navy: tail on the left, two ears and two dark eyes"> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/symbol-dark.svg"><img src="assets/symbol-light.svg" height="260" alt="The same cat in two flat colors"></picture>
+<img src="docs/images/logo-fractal.png" height="320" alt="A cat lying down, orange on navy: tail on the left, two ears and two dark eyes">
 
-*Left, the fractal [`eb-dsmmbvdt8z`](assets/logo.json) as our engine painted it. Right, the logo: the same picture, traced in two flat colors.*
+*[`eb-x61a840wx9`](assets/logo.json), exactly as this viewer painted it.*
 </div>
 
-Nobody drew the cat. It is a piece of a Buddhabrot of `z^2 + c`, and this is its recipe:
+Nobody drew, traced or recolored the cat. It is a piece of a Buddhabrot of `z^2 + c` with two layers: one adds orange `#FF7A4D` for the body, and
+the other takes it away for the eyes, over navy `#15132B`. Paint it yourself:
+
+```bash
+viewer-min assets/logo.json --size 640 --save cat.png
+```
 
 <details>
-<summary><b><code>eb-dsmmbvdt8z</code></b>, the whole recipe</summary>
+<summary><b><code>eb-x61a840wx9</code></b>, the whole recipe</summary>
 
 ```json
 {
   "format": "fractal-recipe/2",
-  "metadata": {"name": "The Eidobrot logo", "author": "Eidobrot", "code": "eb-dsmmbvdt8z"},
+  "metadata": {"name": "The Eidobrot logo", "author": "Eidobrot", "code": "eb-x61a840wx9"},
   "recipe": {
     "model": {"name": "mandelbrot", "formula": "z^2 + c", "julia": 0.333333, "c": 0},
     "render": {"name": "buddhabrot"},
     "sampling": "metropolis",
-    "view": [-0.5, 0.0, 3.0],
-    "aspect": 1.0,
+    "view": [-0.5, 0, 3],
+    "aspect": 1,
     "frame": [0.1645902, 0.2051927, 1.6251055, 3.1085563],
     "layers": [
-      {"iterations": [50, 500], "black": 0.0013376, "span": 0.0805674, "gamma": 0.945485, "color": [-0.8677515, -0.8611324, -0.7988623]},
-      {"iterations": [5, 9], "black": 0.9914347, "span": 0.5937801, "gamma": 3.0, "color": [-0.4381188, 0.0266734, 0.0096786]},
-      {"iterations": [20, 200], "black": 0.9329097, "span": 0.0738519, "gamma": 1.944052, "color": [0.7943974, 0.0664682, 0.022227]},
-      {"iterations": [6, 14], "black": 0.9788612, "span": 0.0410988, "gamma": 2.9983013, "color": [-0.0395033, -0.0070947, -0.0021801]},
-      {"iterations": [5, 9], "black": 0.995, "span": 0.087359, "gamma": 3.0, "color": [-1.1170696, -0.4246965, -0.1400422]},
-      {"iterations": [50, 500], "black": 0.928023, "span": 0.2104031, "gamma": 3.0, "color": [0.8310009, 0.3445833, 0.1126655]}
+      {"iterations": [5, 9], "black": 0.992, "span": 0, "gamma": 20, "color": [-0.9176471, -0.4039216, -0.1333333]},
+      {"iterations": [50, 500], "black": 0.92, "span": 0, "gamma": 20, "color": [0.9176471, 0.4039216, 0.1333333]}
     ],
-    "background": [0.945098, 0.9372549, 0.9686275]
+    "background": [0.0823529, 0.0745098, 0.1686275]
   }
 }
 ```
 
 </details>
 
-The logo keeps the outline of the 640 px picture and moves each pixel to the nearer of two colors, `#FF7A4D` and `#15132B`. On a dark
-background the cat is orange; on a light one, navy.
-
-**This viewer does not draw that exact recipe the same way.** The logo comes from a preview the engine cuts out of a wider map. Drawn
-directly, at such a close framing, the figure changes: the tail closes into a ring. Half a step further out, it does draw the cat:
-
-```bash
-build/viewer examples/cat.json                      # eb-92hj0ttvt4: the logo's recipe with `frame` zoom 1.125 instead of 1.625
-```
-
-<div align="center"><img src="docs/images/cat.jpg" height="260" alt="The same cat seen from a little further away, drawn by this viewer"></div>
-
-Why the two differ is one of the [open problems](docs/VALIDATION.md).
+**That is what this viewer is for:** anyone can check that an image is really a fractal. Zoom, framing, screen, numeric precision and the random
+choice of orbits change small things, such as a few loose dots. The figure must be the same. More in [Validating](docs/VALIDATION.md).
 
 ## Two ports, one core
 

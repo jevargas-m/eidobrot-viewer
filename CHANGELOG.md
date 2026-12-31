@@ -11,5 +11,4 @@ First public version, 0.1.0, for Linux and macOS.
 - **`viewer`:** the same, plus a window to look around, zoom and save.
 - **Engines:** CPU, and GPU through OpenGL 4.3 or, on macOS, Metal, by ldelimon. Each port has its folder in `ports/`.
 - **Tools:** `recipe_code.py`, an independent check of codes, and `compare.py`, to compare two renderings.
-- **Logo:** a cat found in a fractal, `eb-dsmmbvdt8z`, in two flat colors. Its recipe is in `assets/logo.json`, and `examples/cat.json` is the
-  same cat from a little further away.
+- **Logo:** a cat this viewer paints from a two-layer recipe, `eb-x61a840wx9`, in `assets/logo.json`.
