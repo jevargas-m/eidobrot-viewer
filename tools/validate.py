@@ -10,7 +10,7 @@ differences. So the question is only whether the figure changed. Both images are
 
     SAME       0.95 or more       the same figure
     LOOK       from 0.85 to 0.95  usually the same, with other tones or grain: open the sheet and decide
-    DIFFERENT  less than 0.85     another figure
+    DIFFERENT  less than 0.85     almost always another figure; an image with heavy grain can also land here, so look at it
 
 Returns 0 if all are SAME, 2 if some must be looked at, 1 if any is DIFFERENT or could not be checked. Needs NumPy and Pillow."""
 import argparse
@@ -25,7 +25,7 @@ from PIL import Image
 
 import recipe_code
 
-SAME, LOOK, SIDE = .95, .85, 256
+SAME, LOOK, SIDE, SIZE = .95, .85, 256, 512
 
 
 def open_flat(path):
@@ -69,8 +69,11 @@ def check(recipe, image, o):
         raise ValueError(f"the file says {stated}, but its numbers give {code}")
     theirs = open_flat(image)
     with tempfile.TemporaryDirectory() as folder:
-        ours = draw(o.viewer, recipe, folder, o.size, o.quality)
-    r = alike(ours, theirs)
+        ours = draw(o.viewer, recipe, folder, o.size or SIZE, o.quality)
+        r = alike(ours, theirs)
+        if r < SAME and not o.size:                                   # fine detail is lost in a small drawing: look again, larger
+            ours = draw(o.viewer, recipe, folder, SIZE * 2, o.quality)
+            r = alike(ours, theirs)
     if o.sheets:                                                      # the published image on the left, the viewer's on the right
         os.makedirs(o.sheets, exist_ok=True)
         sheet = Image.new("RGB", (ours.width * 2 + 8, ours.height), "white")
@@ -84,7 +87,7 @@ def main():
     a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     a.add_argument("files", nargs="+", metavar="RECIPE IMAGE", help="one or more pairs")
     a.add_argument("--viewer", default="build/viewer-min", help="the viewer to draw with (build/viewer-min)")
-    a.add_argument("--size", type=int, default=512, help="longest side to draw, in pixels (512)")
+    a.add_argument("--size", type=int, help="longest side to draw, in pixels (512, and 1024 if that is not enough)")
     a.add_argument("--quality", type=int, default=20, help="orbits per pixel (20)")
     a.add_argument("--sheets", metavar="FOLDER", help="save both images side by side, published on the left")
     o = a.parse_args()

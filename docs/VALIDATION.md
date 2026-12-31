@@ -29,13 +29,14 @@ compare at 300 to 500 px, where grain weighs little, and **look at both images t
 python3 tools/validate.py recipe.json image.png --sheets checked/     # needs NumPy and Pillow
 ```
 
-It checks the code, draws the recipe with `build/viewer-min`, compares the two images at 256 px and answers with one word:
+It checks the code, draws the recipe with `build/viewer-min` at 512 px, or at 1024 if that is not enough, compares the two images at 256 px and
+answers with one word:
 
 | Answer | Correlation | It means |
 |---|---|---|
 | `SAME` | 0.95 or more | the figure is in the fractal |
 | `LOOK` | 0.85 to 0.95 | usually the same figure with other tones or grain. Open the sheet, with both images side by side, and decide |
-| `DIFFERENT` | less than 0.85 | the recipe gives another figure |
+| `DIFFERENT` | less than 0.85 | almost always another figure. Look at the sheet: an image with heavy grain can also land here |
 | `FAILED` | | the code does not match, or the viewer cannot draw that recipe |
 
 **Small differences are expected.** Size, framing, screen, compression, numeric precision and the random choice of orbits all change an image a
