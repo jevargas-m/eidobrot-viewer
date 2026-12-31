@@ -39,8 +39,9 @@ A renderer in any language can say it draws `fractal-recipe/2` if it:
 |---|---|
 | This viewer against the Eidobrot engine, six photos at 300 to 500 px | 0.989 to 0.995 in five; 0.90 to 0.93 in the sixth, a very close framing full of fine dots |
 | GPU against CPU in this viewer, `classic.json` at 2048 px, NVIDIA RTX 5070 Laptop | 0.999 |
+| The same, with Metal on an Apple M6 | 0.999 |
 
-Speed on that laptop, for `classic.json` at 2048 px: 4 to 6 s on the GPU and 49 s on the CPU's 32 threads.
+Speed on that laptop, for `classic.json` at 2048 px: 4 to 6 s on the GPU and 49 s on the CPU's 32 threads. On an Apple M6, with Metal: 9 s on the GPU and 21 s on the CPU's 12 threads.
 
 **Not measured yet:** all six photos were `z^2 + c`, so Tricorn, Celtic, multibrots and Julia variants have not been compared with the engine.
 The six photos are not in this repository.

@@ -31,6 +31,12 @@ static const char EXAMPLE_TRICORN[] = R\"json(@TRICORN@)json\";
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS examples/classic.json examples/tricorn.json)
 
 add_library(core STATIC core/json.cpp core/recipe.cpp core/drawing.cpp core/tracer_cpu.cpp core/tracer_opengl.cpp)
+if(APPLE AND VIEWER_GPU)
+  target_sources(core PRIVATE core/tracer_metal.mm)
+  set_source_files_properties(core/tracer_metal.mm PROPERTIES COMPILE_OPTIONS -fobjc-arc)
+  target_compile_definitions(core PUBLIC VIEWER_METAL)
+  target_link_libraries(core PUBLIC "-framework Foundation" "-framework Metal")
+endif()
 target_include_directories(core PUBLIC core ${CMAKE_CURRENT_BINARY_DIR})
 target_compile_definitions(core PUBLIC VIEWER_VERSION="${PROJECT_VERSION}")
 target_link_libraries(core PUBLIC Threads::Threads)

@@ -13,7 +13,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-15132B)](LICENSE)
 [![Format](https://img.shields.io/badge/format-fractal--recipe%2F2-FF7A4D)](spec/MANIFESTO.md)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-15132B)](CMakeLists.txt)
-[![Platform](https://img.shields.io/badge/platform-Linux-15132B)](docs/PORTING.md)
+[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS-15132B)](docs/PORTING.md)
 
 [**Manifesto**](spec/MANIFESTO.md) · [Specification](spec/SPECIFICATION.md) · [Using it](docs/USAGE.md) · [Validating](docs/VALIDATION.md) · [Porting](docs/PORTING.md) · [Contributing](CONTRIBUTING.md) · [Gallery](https://eidobrot.enelviento.com)
 
@@ -94,6 +94,8 @@ build/viewer examples/virgen.json                                  # the window
 build/viewer-min examples/classic.json --size 2048 --save photo.png    # or straight to a PNG
 ```
 
+On macOS, with the Xcode Command Line Tools and CMake, the same `cmake` commands work without the `apt` line.
+
 The build downloads [GLFW](https://www.glfw.org) and [Dear ImGui](https://github.com/ocornut/imgui). To build only the terminal program, for
 the CPU and **with no downloads and no libraries**, use `-DVIEWER_GPU=OFF`.
 
@@ -115,7 +117,7 @@ Run the tests with `ctest --test-dir build`. They need no GPU and no display.
 | `viewer-min` | the basic engine, from the terminal: test the GPU, draw a recipe at any size, reframe it, show its settings |
 | `viewer` | the same, plus a window to look around, zoom and save photos |
 
-- **Works with or without a GPU.** OpenGL 4.3 if there is one; if not, all your CPU threads.
+- **Works with or without a GPU.** OpenGL 4.3, or Metal on a Mac, if there is one; if not, all your CPU threads.
 - **Photos up to 24 megapixels,** with the recipe inside the PNG, so a photo can be opened again as a recipe.
 - **Every framing is a new recipe,** with its own code, ready to save and share.
 - **Small enough to read.** Plain C++17, a core without libraries, and one interface to change for another platform.
@@ -141,8 +143,8 @@ close framing full of fine dots. What was measured, what was not, and the open p
 
 ## Status
 
-Version 0.1.0, the Linux port. Tested on the CPU and on an NVIDIA RTX 5070 Laptop. **Not tested on AMD, Intel, Windows or macOS:** the code is
-written with them in mind, and [reports and ports are welcome](docs/PORTING.md).
+Version 0.1.0, for Linux and macOS. Tested on the CPU and on an NVIDIA RTX 5070 Laptop; on macOS, with Metal, on an Apple M6 and
+an M4. **Not tested on AMD, Intel or Windows:** the code is written with them in mind, and [reports and ports are welcome](docs/PORTING.md).
 
 It draws `z^2 + c`, Tricorn, Celtic and `z^3` to `z^8`, with their Julia variants, as a Buddhabrot. Other renders have a reserved name in the
 format and nobody drawing them yet.

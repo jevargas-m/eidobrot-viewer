@@ -54,6 +54,9 @@ public:
 
 std::unique_ptr<Tracer> cpu_tracer(int threads = 0);                 // 0: all
 
+// Only on macOS, in builds with a GPU (VIEWER_METAL). Throws Error if there is no Metal
+std::unique_ptr<Tracer> metal_tracer();
+
 using GLLoader = void* (*)(const char*);
 // Needs a current OpenGL 4.3 context. Throws Error if it cannot. `emulated`: accept a GPU emulated by the CPU, for testing.
 std::unique_ptr<Tracer> opengl_tracer(GLLoader load, bool emulated = false);
