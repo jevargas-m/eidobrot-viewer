@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  cpu:
+    name: Linux, CPU only
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cmake -S . -B build -DVIEWER_GPU=OFF
+      - run: cmake --build build -j
+      - run: ctest --test-dir build --output-on-failure
+      - name: Codes, with the independent Python reader
+        run: |
+          python3 tools/recipe_code.py --vectors spec/test-vectors.json
+          python3 tools/recipe_code.py examples/*.json
+
+  full:
+    name: Linux, window and emulated GPU
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev xvfb libgl1-mesa-dri libglx-mesa0
+      - run: cmake -S . -B build
+      - run: cmake --build build -j
+      - run: ctest --test-dir build --output-on-failure
+      - name: Draw with the OpenGL tracer
+        run: xvfb-run -a build/viewer-min examples/tricorn.json --engine gpu --size 128 --quality 2 --save gpu.png

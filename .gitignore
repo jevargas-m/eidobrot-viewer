@@ -1,0 +1,12 @@
+# Builds
+build/
+build-*/
+
+# Photos and test output; the ones in docs/ are kept
+*.png
+__pycache__/
+
+# Editors
+.vscode/
+.idea/
+.DS_Store

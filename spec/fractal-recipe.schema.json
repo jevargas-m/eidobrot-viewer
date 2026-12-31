@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fractal-recipe/2",
+  "description": "The shared spelling of a fractal recipe. It checks shape and ranges; the code and the formula language are checked by a reader. See SPECIFICATION.md.",
+  "type": "object",
+  "required": [
+    "recipe"
+  ],
+  "properties": {
+    "format": {
+      "const": "fractal-recipe/2"
+    },
+    "metadata": {
+      "type": "object",
+      "description": "Optional, and open: unknown fields are kept and ignored.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "code": {
+          "type": "string",
+          "pattern": "^eb-[0-9a-hjkmnp-tv-z]{10}$"
+        },
+        "size": {
+          "type": "integer",
+          "minimum": 16,
+          "maximum": 65536
+        },
+        "volume": {
+          "type": "object",
+          "properties": {
+            "shadow": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "cloud": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "glow": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false
+        },
+        "provenance": {
+          "type": "object"
+        },
+        "made_with": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "notes": {
+          "type": "object"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "format"
+            ]
+          },
+          {
+            "required": [
+              "recipe"
+            ]
+          },
+          {
+            "required": [
+              "metadata"
+            ]
+          }
+        ]
+      }
+    },
+    "recipe": {
+      "type": "object",
+      "description": "Closed: an unknown field makes the recipe invalid.",
+      "required": [
+        "view",
+        "frame",
+        "layers",
+        "background"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "model": {
+          "type": "object",
+          "required": [
+            "formula"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "formula": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "julia": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            },
+            "c": {
+              "type": "number",
+              "minimum": -2,
+              "maximum": 2
+            }
+          }
+        },
+        "render": {
+          "anyOf": [
+            {
+              "enum": [
+                "buddhabrot"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "enum": [
+                    "buddhabrot"
+                  ]
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "sampling": {
+          "anyOf": [
+            {
+              "enum": [
+                "metropolis",
+                "exact"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "enum": [
+                    "metropolis",
+                    "exact"
+                  ]
+                }
+              },
+              "required": [
+                "name"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "view": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "aspect": {
+          "type": "number",
+          "minimum": 0.2,
+          "maximum": 5
+        },
+        "frame": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "layers": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "required": [
+              "iterations",
+              "black",
+              "span",
+              "gamma",
+              "color"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "iterations": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 20000
+                },
+                "minItems": 2,
+                "maxItems": 2
+              },
+              "black": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "span": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              },
+              "gamma": {
+                "type": "number",
+                "minimum": 0.01,
+                "maximum": 20
+              },
+              "color": {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                },
+                "minItems": 3,
+                "maxItems": 3
+              }
+            }
+          }
+        },
+        "background": {
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+// From recipe to image, step by step: it can be looked at halfway and keeps refining.
+#pragma once
+#include <map>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "recipe.hpp"
+#include "tracer.hpp"
+
+constexpr int MIN_SIDE = 64, MAX_MEGAPIXELS = 24;                      // smallest longest side in pixels, and largest photo in megapixels
+constexpr int MAX_SIDE = 11000;                                     // 24 megapixels at the most elongated aspect
+
+struct Picture {
+    int width = 0, height = 0;
+    std::vector<unsigned char> rgb;
+};
+
+// What painting needs, apart from the tracer: it can run on another thread while orbits continue
+struct Painting {
+    struct Tone { size_t map; float lo, hi, gamma; std::array<float, 3> color; };
+    struct Map { std::vector<float> a, b; };       // two halves, already on the scale of the whole view
+    int width = 0, height = 0;
+    std::vector<Map> maps;
+    std::vector<Tone> tones;
+    std::array<float, 3> background{};
+    bool fine = false;                                                 // remove grain carefully (slow) or with one broad blur
+    Picture paint();                                                   // consumes the maps
+};
+
+class Drawing {
+public:
+    explicit Drawing(Tracer& t) : t(t) {}
+    ~Drawing() { release(); }
+    Drawing(const Drawing&) = delete;
+
+    void set(const Recipe& r, int side, int samples = 20);          // samples: orbits per pixel for each layer. Starts over
+    bool advance(double seconds);                                     // works for about that long; false when nothing is left
+    bool ready() const { return stage >= 4; }
+    bool has_picture() const { return stage >= 2; }
+    double progress() const;                                           // from 0 to 1
+    Painting painting();
+    double time_left(double test);                                    // seconds of orbits for the whole photo, timing each layer for that long
+    double reference_seconds() const { return ref_seconds; }                    // seconds spent on the whole view: they do not depend on size
+
+private:
+    struct Reference { std::vector<float> map, quantiles; };         // the whole view: tells how much density `black` and `span` are
+    struct Map {
+        Orbits o;
+        Canvas c;
+        Window v;
+        int steps = 0;                                                 // of each chain
+        bool exact = false;                                           // with seeds
+        int id = 0;
+        double done[2] = {}, goal = 0;
+        bool empty = false;
+    };
+    struct Range { int minimum, maximum; std::string key; Map ref{}, detail{}; };
+    Tracer& t;
+    Recipe r;
+    std::vector<Range> ranges;
+    std::map<std::string, Reference> references;                          // finished references: zooming does not repeat them
+    int stage = 0;
+    size_t turn = 0;
+    double ref_seconds = 0;
+
+    void release();
+    std::string ref_key(const Range& g) const;
+    std::vector<Point> make_seeds(const Map& m);
+    void prepare(Map& m);
+    bool step(Map& m, double part, double seconds);
+    Reference make_reference(Range& g);
+    double mean(const Reference& f, const Canvas& c) const;
+    double missing(const Map& m, double part = 1) const { return m.empty ? 0 : std::max(0., m.goal * part - m.done[0] - m.done[1]); }
+};
+
+double png_size(int width, int height);                                   // bytes in the file: it is not compressed, so it is known before painting
+void save_png(const std::string& path, const Picture& im, const Recipe* r = nullptr);      // with the recipe inside
