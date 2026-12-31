@@ -50,7 +50,8 @@ The six photos are not in this repository.
 
 The recipe fixes the figure. How to get there faster, cleaner or larger is open. What we know falls short:
 
-- **Close framings.** The sixth photo above. Fine dots are where grain removal and detail compete.
+- **Close framings.** The sixth photo above. Fine dots are where grain removal and detail compete. The recipe of [the logo](../README.md#the-logo-is-a-fractal)
+  is another: the engine's wide map shows a cat, and drawing the frame directly, here or in the engine, does not.
 - **Sampling.** The short `metropolis` chains leave a mark that recipes depend on ([specification, section 8](../spec/SPECIFICATION.md#8-how-it-is-painted)).
   Is there a deterministic or cheaper way to get the same mark?
 - **Long orbits.** Ranges of 1000 steps and up are slow, and on the GPU they make invocations wait for each other.

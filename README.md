@@ -130,6 +130,59 @@ viewer-min recipe.json --info                       # only its settings and code
 
 All the options are in [docs/USAGE.md](docs/USAGE.md).
 
+## The logo is a fractal
+
+<div align="center">
+<img src="docs/images/logo-fractal.png" height="260" alt="A cat lying down, orange on navy: tail on the left, two ears and two dark eyes"> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/symbol-dark.svg"><img src="assets/symbol-light.svg" height="260" alt="The same cat in two flat colors"></picture>
+
+*Left, the fractal [`eb-dsmmbvdt8z`](assets/logo.json) as our engine painted it. Right, the logo: the same picture, traced in two flat colors.*
+</div>
+
+Nobody drew the cat. It is a piece of a Buddhabrot of `z^2 + c`, and this is its recipe:
+
+<details>
+<summary><b><code>eb-dsmmbvdt8z</code></b>, the whole recipe</summary>
+
+```json
+{
+  "format": "fractal-recipe/2",
+  "metadata": {"name": "The Eidobrot logo", "author": "Eidobrot", "code": "eb-dsmmbvdt8z"},
+  "recipe": {
+    "model": {"name": "mandelbrot", "formula": "z^2 + c", "julia": 0.333333, "c": 0},
+    "render": {"name": "buddhabrot"},
+    "sampling": "metropolis",
+    "view": [-0.5, 0.0, 3.0],
+    "aspect": 1.0,
+    "frame": [0.1645902, 0.2051927, 1.6251055, 3.1085563],
+    "layers": [
+      {"iterations": [50, 500], "black": 0.0013376, "span": 0.0805674, "gamma": 0.945485, "color": [-0.8677515, -0.8611324, -0.7988623]},
+      {"iterations": [5, 9], "black": 0.9914347, "span": 0.5937801, "gamma": 3.0, "color": [-0.4381188, 0.0266734, 0.0096786]},
+      {"iterations": [20, 200], "black": 0.9329097, "span": 0.0738519, "gamma": 1.944052, "color": [0.7943974, 0.0664682, 0.022227]},
+      {"iterations": [6, 14], "black": 0.9788612, "span": 0.0410988, "gamma": 2.9983013, "color": [-0.0395033, -0.0070947, -0.0021801]},
+      {"iterations": [5, 9], "black": 0.995, "span": 0.087359, "gamma": 3.0, "color": [-1.1170696, -0.4246965, -0.1400422]},
+      {"iterations": [50, 500], "black": 0.928023, "span": 0.2104031, "gamma": 3.0, "color": [0.8310009, 0.3445833, 0.1126655]}
+    ],
+    "background": [0.945098, 0.9372549, 0.9686275]
+  }
+}
+```
+
+</details>
+
+The logo keeps the outline of the 640 px picture and moves each pixel to the nearer of two colors, `#FF7A4D` and `#15132B`. On a dark
+background the cat is orange; on a light one, navy.
+
+**This viewer does not draw that exact recipe the same way.** The logo comes from a preview the engine cuts out of a wider map. Drawn
+directly, at such a close framing, the figure changes: the tail closes into a ring. Half a step further out, it does draw the cat:
+
+```bash
+build/viewer examples/cat.json                      # eb-92hj0ttvt4: the logo's recipe with `frame` zoom 1.125 instead of 1.625
+```
+
+<div align="center"><img src="docs/images/cat.jpg" height="260" alt="The same cat seen from a little further away, drawn by this viewer"></div>
+
+Why the two differ is one of the [open problems](docs/VALIDATION.md).
+
 ## Two ports, one core
 
 Everything about recipes and color is shared, in [`core/`](core). A port is only the part that walks the orbits on that platform's GPU, and
