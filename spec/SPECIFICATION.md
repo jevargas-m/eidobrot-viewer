@@ -208,13 +208,16 @@ looking at maps made this way, so the chains are part of the figure:
 
 - Per map, 200,000 Metropolis-Hastings chains over p. What a chain seeks is f(p): how many points of p's orbit fall in the view, and 0 if it
   does not escape within the layer's steps.
-- Start: random points are tried, half from the whole square and half from the view, and each chain starts at one with f > 0.
+- Start: in each round, 2,000,000 random points from the whole square are tried, then 2,000,000 from the view. Those with f > 0 are kept in that
+  order until there is one for each chain, for up to 20 rounds; if they do not suffice, they are repeated. Chains so start in the square
+  whenever it gives enough points, which is nearly always.
 - Each step proposes another point: with probability 0.1, a uniform one from the whole square; with 0.2, a uniform one from the view (if the
   chain is outside the view, that one is rejected); otherwise, the current one plus a Gaussian jump with σ = 0.005 view widths on each axis.
   It is accepted with probability min(1, f(new) / f(current)).
 - The first 8 steps are not drawn. At each of the next 30, the orbit of the current point is recorded with weight 1 / f.
-- Orbits from 50 to 5000 steps are computed once, with 400,000 chains of 100 steps over the view `[-0.5, 0, 3]` on a 2048 grid, and each view
-  reads its area from there with bilinear interpolation.
+- Orbits from 50 to 5000 steps are computed once over the view `[-0.5, 0, 3]` on a 2048 grid, and each view reads its area from there with
+  bilinear interpolation. For `z^2 + c` with `julia` at 0 that map was drawn evenly at random: it is the true density, with no mark of chains.
+  For the other formulas it takes 400,000 chains of 100 steps.
 
 With many steps this tends to the true density. With 30 it stays marked by its start, and that mark is the figure. **`exact`** seeds the
 chains by picking each starting point with probability proportional to f, corrected for how it was drawn, and does give the true density: the
@@ -246,8 +249,10 @@ y = dy + (gx * sin(rotation) + gy * cos(rotation)) * 2^-zoom
 x and y run from -1 to 1 over the map: x across (imaginary) and y down (real). In the plane, `re = view.re + y * width/2` and
 `im = view.im + x * width/2`. The map is read with bilinear interpolation, and outside it the edge value holds.
 
-**8. Large sizes.** The 1024 map is enough to see the figure. To paint it larger, compute finer maps of just the framed area with more orbits,
-and bring them to the scale of the 1024 one, by matching the mean of that area in both, so that the same `lo` and `hi` apply. **How to do this
+**8. Large sizes.** The 1024 map is enough to see the figure. To paint it larger, draw the framed area on a finer grid with more orbits,
+and bring them to the scale of the 1024 one, by matching the mean of that area in both, so that the same `lo` and `hi` apply. The figure
+must stay the one of the 1024 map: with `metropolis`, the chains of step 3 still work over the whole `view`. Chains that only look for the framed
+area give another density, and in close framings another figure. **How to do this
 well is up to each renderer,** and the best place to improve on this one: see [VALIDATION.md](../docs/VALIDATION.md).
 
 ## 9. Inside a PNG

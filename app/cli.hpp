@@ -6,6 +6,7 @@ struct Options {
     std::string path;                                                  // of the recipe; empty if none was given
     Mode mode = Mode::Auto;
     int threads = 0, quality = 20;
+    Method method = DEFAULT_METHOD;
     int width = 1280, height = 820;                                      // of the window
     std::vector<Reframe> steps;
 };

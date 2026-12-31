@@ -145,6 +145,19 @@ int main(int n, char** v) {
         Recipe same = Recipe::open("test.png");
         check(same.code() == r.code(), "the recipe travels inside the PNG");
     }
+    {                                                                  // a close framing: drawn exact, it is a crop of the whole photo
+        Recipe close = base;
+        close.zoom_at(3, .5, .5);
+        auto draw = [&](const Recipe& r, int side, Method m) { d.set(r, side, 40, m); while (d.advance(1)) {} return d.painting().paint(); };
+        const Picture whole = draw(base, 192, Method::Exact), exact = draw(close, 64, Method::Exact), fast = draw(close, 64, Method::Fast);
+        auto away = [&](const Picture& im) {
+            double s = 0;
+            for (size_t y = 0; y < 64; y++) for (size_t x = 0; x < 64; x++) s += std::abs(int(im.rgb[(y * 64 + x) * 3]) - int(whole.rgb[((y + 64) * 192 + x + 64) * 3]));
+            return s / (64 * 64);
+        };
+        const double e = away(exact), a = away(fast);
+        check(e < .6 * a, "up close, the exact drawing is a crop of the whole photo: " + std::to_string(e) + ", and on the fast track " + std::to_string(a));
+    }
     Recipe empty = base;                                               // with julia 1 and c = 0, nothing lasts between 1000 and 2000 steps
     empty.formula.julia = 1;
     empty.layers.resize(1);
