@@ -1,6 +1,6 @@
 # Porting the viewer
 
-Linux is the first port and the only one tested. The code was written to travel: C++17, a core with no libraries, and a single interface that
+Linux was the first port; macOS on Apple silicon is the second. The code was written to travel: C++17, a core with no libraries, and a single interface that
 changes from one kind of hardware to another.
 
 | Platform | State |
@@ -9,7 +9,8 @@ changes from one kind of hardware to another.
 | Linux, NVIDIA, OpenGL 4.3 | works; tested on an RTX 5070 Laptop |
 | Linux, AMD or Intel | same code, **not tested** |
 | Windows | the code has the needed branches, **not tested** |
-| macOS | **not tested**. It stops at OpenGL 4.1, so it would use the CPU until there is a Metal tracer |
+| macOS, Apple silicon, Metal | works; tested on an M6 and an M4 |
+| macOS, Intel | same code, **not tested** |
 | Browser | not started: it would need a WebGPU tracer |
 
 If you run it somewhere that is not tested, [tell us](https://github.com/jevargas-m/eidobrot-viewer/issues/new/choose), also when it works.
@@ -22,6 +23,7 @@ If you run it somewhere that is not tested, [tell us](https://github.com/jevarga
 | `core/tracer.hpp` | the interface of whoever walks the orbits. **The only thing that changes between platforms** |
 | `core/tracer_cpu.cpp` | on the CPU, with all its threads |
 | `core/tracer_opengl.cpp` | on the GPU, with OpenGL 4.3 compute shaders |
+| `core/tracer_metal.mm` | on the GPU of a Mac, with Metal compute. The same chains as the OpenGL one |
 | `core/drawing.*` | which orbits to ask for, tones, grain, color and PNG |
 | `core/parallel.hpp` | splitting work over threads |
 | `app/cli.*` | the command line, the progress bar and saving photos: everything `viewer-min` is |

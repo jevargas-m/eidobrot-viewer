@@ -153,6 +153,38 @@ int main(int n, char** v) {
     while (d.advance(1)) {}
     check(mean(d.painting().paint()) < 12, "a layer without orbits stays empty");
 
+#ifdef VIEWER_METAL
+    // The GPU must count the visits of each orbit as the CPU does. The two round differently, so a few points on an edge may not match
+    std::unique_ptr<Tracer> gpu;
+    try { gpu = metal_tracer(); } catch (const std::exception& e) { std::cout << "Metal not tested: " << e.what() << "\n"; }
+    if (gpu) {
+        std::vector<Formula> formulas(6);
+        formulas[1].type = Formula::Tricorn, formulas[2].type = Formula::Celtic, formulas[3].type = formulas[4].type = Formula::Multibrot;
+        formulas[3].power = 3, formulas[4].power = 8, formulas[5].julia = .4, formulas[5].c = -.3;
+        std::vector<Point> points;
+        for (int y = 0; y < 200; y++) for (int x = 0; x < 200; x++) points.push_back({float(x) * .02f - 1.993f, float(y) * .02f - 1.987f});
+        for (auto& f : formulas) {
+            std::vector<float> a, b;
+            const Orbits o{f, 3, 60};
+            const Window w{-.4, .1, 1.7};
+            t->visits(o, w, points, a), gpu->visits(o, w, points, b);
+            size_t same = 0, some = 0;
+            for (size_t i = 0; i < points.size(); i++) same += a[i] == b[i], some += a[i] > 0;
+            check(some > 500 && double(same) > .99 * double(points.size()), std::string("Metal counts visits like the CPU: ") + f.name() + ", " + std::to_string(same) + " of " + std::to_string(points.size()));
+        }
+        Drawing g(*gpu);                                               // and paint the same picture
+        std::vector<Picture> pictures;
+        for (Drawing* x : {&d, &g}) {
+            x->set(base, 96, 200);
+            while (x->advance(1)) {}
+            pictures.push_back(x->painting().paint());
+        }
+        double difference = 0;
+        for (size_t i = 0; i < pictures[0].rgb.size(); i++) difference += std::abs(int(pictures[0].rgb[i]) - int(pictures[1].rgb[i]));
+        check(difference / double(pictures[0].rgb.size()) < 2, "Metal paints like the CPU: mean difference " + std::to_string(difference / double(pictures[0].rgb.size())));
+    }
+#endif
+
     std::cout << passed << " passed, " << failed << " failed\n";
     return failed ? 1 : 0;
 }

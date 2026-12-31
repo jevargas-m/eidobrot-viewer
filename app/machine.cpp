@@ -10,8 +10,13 @@ std::unique_ptr<Tracer> choose_tracer(Mode m, const Context& c, int threads, std
     reason.clear();
     if (m != Mode::Cpu) {
         try {
+#ifdef VIEWER_METAL
+            (void)c;                                                   // macOS stops at OpenGL 4.1, without compute: it is only for the window
+            return metal_tracer();
+#else
             if (!c.window || !c.compute) throw Error(c.reason);
             return opengl_tracer(Context::proc, m == Mode::Gpu);
+#endif
         } catch (const std::exception& e) { reason = e.what(); }
     }
     return cpu_tracer(threads);
