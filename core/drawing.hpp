@@ -28,13 +28,18 @@ struct Painting {
     Picture paint();                                                   // consumes the maps
 };
 
+// How orbits are chosen. Recipe: as it says; with `metropolis`, like the engine's maps it was chosen on. Exact: the true density, without the mark
+// of the chains. Fast: only the window of the framing, like the engine's large finish; up close it can change the figure
+enum class Method { Recipe, Exact, Fast };
+constexpr Method DEFAULT_METHOD = Method::Recipe;                       // when none is asked for
+
 class Drawing {
 public:
     explicit Drawing(Tracer& t) : t(t) {}
     ~Drawing() { release(); }
     Drawing(const Drawing&) = delete;
 
-    void set(const Recipe& r, int side, int samples = 20);          // samples: orbits per pixel for each layer. Starts over
+    void set(const Recipe& r, int side, int samples = 20, Method m = DEFAULT_METHOD);          // samples: orbits per pixel for each layer. Starts over
     bool advance(double seconds);                                     // works for about that long; false when nothing is left
     bool ready() const { return stage >= 4; }
     bool has_picture() const { return stage >= 2; }
@@ -45,14 +50,16 @@ public:
 
 private:
     struct Reference { std::vector<float> map, quantiles; };         // the whole view: tells how much density `black` and `span` are
+    enum class Start { Loose, Engine, Exact };
     struct Map {
         Orbits o;
         Canvas c;
         Window v;
         int steps = 0;                                                 // of each chain
-        bool exact = false;                                           // with seeds
+        Start start = Start::Loose;                                    // where its seeds come from
         int id = 0;
         double done[2] = {}, goal = 0;
+        double cost = 0;                                               // seconds per orbit, from the last stretch
         bool empty = false;
     };
     struct Range { int minimum, maximum; std::string key; Map ref{}, detail{}; };
@@ -60,13 +67,15 @@ private:
     Recipe r;
     std::vector<Range> ranges;
     std::map<std::string, Reference> references;                          // finished references: zooming does not repeat them
+    Method method = DEFAULT_METHOD;
     int stage = 0;
     size_t turn = 0;
-    double ref_seconds = 0;
+    double ref_seconds = 0, spent = 0;
 
     void release();
     std::string ref_key(const Range& g) const;
     std::vector<Point> make_seeds(const Map& m);
+    std::vector<Point> engine_seeds(const Map& m);
     void prepare(Map& m);
     bool step(Map& m, double part, double seconds);
     Reference make_reference(Range& g);

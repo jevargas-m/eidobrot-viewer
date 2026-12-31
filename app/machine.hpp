@@ -40,12 +40,13 @@ public:
         double seconds = 0, estimated = 0;                             // painting it at SIDE; and at `side`
     };
     static constexpr int SIDE = 384;
-    Test(std::vector<Tracer*> tracers, int side, int quality, const Recipe* own);
+    Test(std::vector<Tracer*> tracers, int side, int quality, const Recipe* own, Method method = DEFAULT_METHOD);
     bool advance(double seconds);                                     // false: finished
     double progress() const;                                           // from 0 to 1
     std::string what() const;                                           // what it is doing
     std::vector<Measurement> results;
     const int side, quality;
+    const Method method;
 
 private:
     std::vector<Tracer*> tracers;
