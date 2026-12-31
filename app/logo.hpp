@@ -1,32 +1,58 @@
-// The Eidobrot logo, drawn from the measurements of assets/logo-dark.svg (an 814 x 128 box).
-// It stays sharp at any size and there are no image files to load.
+// The Eidobrot logo, in the measurements of assets/logo-dark.svg (an 840 x 152 box). The cat is what this viewer paints from
+// assets/logo.json, eb-x61a840wx9, at 160 px and without the empty sky above it: orange on navy, not traced.
 #pragma once
 #include <imgui.h>
 
 #include <cmath>
+#include <iterator>
 
 constexpr const char* WEBSITE = "https://eidobrot.enelviento.com";
-constexpr float LOGO_WIDTH = 814, LOGO_HEIGHT = 128;
+constexpr float LOGO_WIDTH = 840, LOGO_HEIGHT = 152;
+
+// The orange runs of each row, {y, from, to}, of the 160 px picture
+constexpr unsigned char CAT[] = {
+    6, 154, 155, 7, 84, 85, 8, 84, 85, 8, 159, 160, 9, 83, 86, 9, 157, 158, 10, 84, 86, 10, 157, 158, 11, 84, 89, 11, 157, 158,
+    12, 85, 89, 12, 156, 158, 13, 86, 89, 13, 153, 158, 14, 83, 89, 14, 152, 158, 15, 83, 90, 15, 153, 155, 16, 82, 91, 16, 154,
+    159, 17, 83, 96, 17, 152, 160, 18, 84, 100, 18, 146, 147, 18, 150, 159, 19, 83, 105, 19, 143, 159, 20, 83, 108, 20, 136,
+    158, 21, 83, 111, 21, 133, 158, 22, 7, 8, 22, 83, 115, 22, 128, 158, 23, 6, 9, 23, 13, 18, 23, 84, 158, 24, 5, 10, 24, 12,
+    19, 24, 83, 158, 25, 5, 20, 25, 82, 157, 26, 6, 20, 26, 80, 158, 27, 5, 22, 27, 80, 159, 28, 4, 23, 28, 79, 160, 29, 4, 23,
+    29, 82, 160, 30, 7, 23, 30, 82, 160, 31, 7, 23, 31, 82, 160, 32, 8, 23, 32, 81, 159, 33, 8, 23, 33, 81, 159, 34, 8, 23, 34,
+    80, 159, 35, 9, 24, 35, 79, 159, 36, 9, 24, 36, 79, 160, 37, 8, 25, 37, 80, 160, 38, 8, 25, 38, 80, 160, 39, 9, 26, 39, 78,
+    160, 40, 8, 26, 40, 29, 31, 40, 78, 160, 41, 8, 33, 41, 36, 37, 41, 77, 160, 42, 8, 34, 42, 36, 38, 42, 77, 160, 43, 8, 39,
+    43, 76, 160, 44, 8, 39, 44, 76, 160, 45, 7, 39, 45, 75, 79, 45, 80, 160, 46, 7, 38, 46, 76, 79, 46, 81, 160, 47, 7, 39, 47,
+    77, 78, 47, 81, 160, 48, 7, 39, 48, 82, 100, 48, 101, 160, 49, 8, 40, 49, 83, 99, 49, 102, 103, 49, 109, 138, 49, 139, 159,
+    50, 8, 40, 50, 49, 50, 50, 84, 98, 50, 110, 130, 50, 136, 137, 50, 140, 158, 51, 8, 41, 51, 48, 51, 51, 84, 97, 51, 112,
+    128, 51, 141, 158, 52, 8, 42, 52, 48, 52, 52, 83, 97, 52, 112, 127, 52, 142, 156, 53, 9, 53, 53, 64, 66, 53, 83, 96, 53,
+    117, 123, 53, 125, 127, 53, 142, 156, 54, 9, 47, 54, 48, 53, 54, 59, 61, 54, 64, 66, 54, 80, 96, 54, 117, 122, 54, 143, 157,
+    55, 10, 53, 55, 58, 59, 55, 62, 65, 55, 80, 96, 55, 117, 122, 55, 143, 157, 56, 11, 54, 56, 58, 59, 56, 62, 65, 56, 80, 96,
+    56, 117, 122, 56, 143, 156, 56, 157, 158, 57, 12, 55, 57, 62, 66, 57, 79, 96, 57, 108, 109, 57, 117, 122, 57, 143, 156, 57,
+    158, 159, 58, 13, 55, 58, 61, 62, 58, 64, 66, 58, 79, 95, 58, 107, 110, 58, 116, 123, 58, 129, 131, 58, 143, 160, 59, 14,
+    55, 59, 64, 66, 59, 67, 68, 59, 73, 75, 59, 78, 95, 59, 107, 110, 59, 116, 123, 59, 129, 131, 59, 143, 160, 60, 15, 61, 60,
+    64, 66, 60, 67, 68, 60, 75, 95, 60, 108, 109, 60, 115, 124, 60, 129, 131, 60, 143, 160, 61, 16, 61, 61, 63, 66, 61, 67, 68,
+    61, 72, 96, 61, 108, 109, 61, 114, 124, 61, 129, 131, 61, 143, 160, 62, 16, 96, 62, 112, 126, 62, 130, 131, 62, 143, 160,
+    63, 17, 97, 63, 108, 109, 63, 110, 127, 63, 143, 160, 64, 17, 61, 64, 62, 97, 64, 107, 131, 64, 142, 160, 65, 17, 98, 65,
+    105, 132, 65, 142, 160, 66, 17, 99, 66, 100, 134, 66, 141, 160, 67, 17, 138, 67, 140, 160, 68, 16, 160, 69, 16, 160, 70, 17,
+    160, 71, 17, 160, 72, 17, 21, 72, 22, 160, 73, 17, 24, 73, 25, 160, 74, 17, 23, 74, 27, 160, 75, 19, 24, 75, 28, 160, 76,
+    23, 26, 76, 27, 160, 77, 23, 160, 78, 23, 160, 79, 24, 160, 80, 25, 160, 81, 26, 29, 81, 33, 160, 82, 34, 160, 83, 34, 160,
+    84, 35, 160, 85, 35, 160, 86, 37, 160, 87, 38, 160, 88, 38, 160, 89, 39, 160, 90, 39, 160, 91, 40, 160, 92, 40, 160, 93, 41,
+    160, 94, 42, 160, 95, 39, 41, 95, 42, 160, 96, 39, 40, 96, 43, 160, 97, 46, 160, 98, 50, 160, 99, 54, 160, 100, 55, 160,
+    101, 56, 160
+};
 
 inline void draw_logo(ImDrawList* d, ImVec2 at, float width) {
     const float e = width / LOGO_WIDTH, PI = 3.14159265f;
-    const ImU32 light = IM_COL32(0xF1, 0xEF, 0xF7, 255), ember = IM_COL32(0xFF, 0x7A, 0x4D, 255);
+    const ImU32 light = IM_COL32(0xF1, 0xEF, 0xF7, 255), ember = IM_COL32(0xFF, 0x7A, 0x4D, 255), night = IM_COL32(0x15, 0x13, 0x2B, 255);
     ImVec2 o;
     auto origin = [&](float x, float y) { o = ImVec2(at.x + x * e, at.y + y * e); };
     auto p = [&](float x, float y) { return ImVec2(o.x + x * e, o.y + y * e); };
     auto disc = [&](float x, float y, float r, ImU32 c) { d->AddCircleFilled(p(x, y), r * e, c); };
 
-    origin(158, 119.5f);                                               // the cloud: half a Mandelbrot set with its buds inflated
-    for (int i = 0; i <= 140; i++) {
-        const float t = PI * float(i) / 140;
-        d->PathLineTo(p(112 * (std::cos(t) / 2 - std::cos(2 * t) / 4), -112 * (std::sin(t) / 2 - std::sin(2 * t) / 4)));
-    }
-    d->PathFillConcave(light);
-    for (const auto& [x, r] : {ImVec2(-112, 28), ImVec2(-146.8f, 7.17f)}) d->PathArcTo(p(x, 0), r * e, PI, 2 * PI), d->PathFillConvex(light);
-    disc(-14, -72.75f, 25.76f, light), disc(28, -56, 22.4f, light), disc(-53.96f, -59.55f, 19.04f, light);
-    for (float x : {-30.f, -2.f}) d->AddEllipseFilled(p(x, -44), ImVec2(6.5f * e, 9.5f * e), ember);
+    origin(4, 2.5f);                                                   // the cat, in its navy box
+    const float q = 230 / 160.f;
+    d->AddRectFilled(p(0, 0), p(230, 102 * q), night);
+    for (size_t i = 0; i < std::size(CAT); i += 3) d->AddRectFilled(p(CAT[i + 1] * q, CAT[i] * q), p(CAT[i + 2] * q, (CAT[i] + 1) * q), ember);
 
-    origin(246, 112);                                                  // the word, in round-capped strokes
+    origin(272, 141);                                                  // the word, in round-capped strokes
     const float g = 15;
     auto line = [&](float x0, float y0, float x1, float y1) { d->AddLine(p(x0, y0), p(x1, y1), light, g * e), disc(x0, y0, g / 2, light), disc(x1, y1, g / 2, light); };
     auto ring = [&](float x) { d->AddCircle(p(x, -33), 33 * e, light, 0, g * e); };

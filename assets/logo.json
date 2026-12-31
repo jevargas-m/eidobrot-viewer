@@ -1,0 +1,17 @@
+{
+  "format": "fractal-recipe/2",
+  "metadata": {"name": "The Eidobrot logo", "author": "Eidobrot", "code": "eb-x61a840wx9"},
+  "recipe": {
+    "model": {"name": "mandelbrot", "formula": "z^2 + c", "julia": 0.333333, "c": 0},
+    "render": {"name": "buddhabrot"},
+    "sampling": "metropolis",
+    "view": [-0.5, 0, 3],
+    "aspect": 1,
+    "frame": [0.1645902, 0.2051927, 1.6251055, 3.1085563],
+    "layers": [
+      {"iterations": [5, 9], "black": 0.992, "span": 0, "gamma": 20, "color": [-0.9176471, -0.4039216, -0.1333333]},
+      {"iterations": [50, 500], "black": 0.92, "span": 0, "gamma": 20, "color": [0.9176471, 0.4039216, 0.1333333]}
+    ],
+    "background": [0.0823529, 0.0745098, 0.1686275]
+  }
+}
