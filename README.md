@@ -10,6 +10,7 @@
 ### An open recipe for fractal images, and a small program that draws it
 
 [![CI](https://github.com/jevargas-m/eidobrot-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/jevargas-m/eidobrot-viewer/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-15132B)](LICENSE)
 [![Format](https://img.shields.io/badge/format-fractal--recipe%2F2-FF7A4D)](spec/MANIFESTO.md)
 [![C++17](https://img.shields.io/badge/C%2B%2B-17-15132B)](CMakeLists.txt)
 [![Platform](https://img.shields.io/badge/platform-Linux-15132B)](docs/PORTING.md)
@@ -154,6 +155,11 @@ Checking a recipe, trying the viewer on another computer and proposing a better 
 
 ## License
 
-**Not chosen yet.** Until this repository has a `LICENSE` file, no permission to reuse is given beyond what GitHub's terms allow. It will be here soon.
+| What | License |
+|---|---|
+| The code, and everything not listed below | [MIT](LICENSE) |
+| The [manifesto](spec/MANIFESTO.md) and the [specification](spec/SPECIFICATION.md) | [CC BY 4.0](spec/LICENSE): share and adapt them, giving credit to Eidobrot |
+| The Eidobrot name and [logo](assets/README.md) | all rights reserved |
 
-GLFW (zlib) and Dear ImGui (MIT) are downloaded when building and keep their own licenses.
+Anyone can write a program that reads or draws `fractal-recipe/2`, under any license. GLFW (zlib) and Dear ImGui (MIT) are downloaded when
+building and keep their own licenses.

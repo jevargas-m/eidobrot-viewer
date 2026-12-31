@@ -1,0 +1,16 @@
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+SPDX-License-Identifier: CC-BY-4.0
+
+Copyright (c) 2026 jevargas-m and the Eidobrot contributors
+
+MANIFESTO.md and SPECIFICATION.md, in this folder, are licensed under the
+Creative Commons Attribution 4.0 International License. You may share and adapt
+them, for any purpose, as long as you give appropriate credit, link to the
+license and say whether you made changes.
+
+Credit: Eidobrot, https://eidobrot.enelviento.com
+License: https://creativecommons.org/licenses/by/4.0/
+Full legal text: https://creativecommons.org/licenses/by/4.0/legalcode
+
+The schema and the test vectors in this folder are under the MIT License, in
+../LICENSE, like the code.

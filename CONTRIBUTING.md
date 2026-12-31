@@ -48,3 +48,5 @@ An accepted change updates the manifesto, the specification, the schema and the 
 ## Pull requests
 
 One topic each, with a description of what changes and how you checked it. By taking part you agree to the [code of conduct](CODE_OF_CONDUCT.md).
+
+Contributions are accepted under the license of the file they change: MIT for the code, CC BY 4.0 for the manifesto and the specification.

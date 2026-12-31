@@ -158,3 +158,7 @@ existing recipes keep their code. See [CONTRIBUTING.md](../CONTRIBUTING.md#chang
 | JSON Schema | [`fractal-recipe.schema.json`](fractal-recipe.schema.json) |
 | Test vectors, with both spellings and their code | [`test-vectors.json`](test-vectors.json) |
 | Readers | [`core/recipe.cpp`](../core/recipe.cpp), in C++, and [`tools/recipe_code.py`](../tools/recipe_code.py), a short one in Python |
+
+---
+
+This document is licensed under [CC BY 4.0](LICENSE). Credit: Eidobrot, https://eidobrot.enelviento.com

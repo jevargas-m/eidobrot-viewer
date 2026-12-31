@@ -267,3 +267,7 @@ networks strip it.
 Foreseen and not yet defined: other renders besides `buddhabrot`, a choice of which projection of z and c is drawn, `c` with an imaginary part,
 and color channels per layer. The renders and samplings with a reserved name are in the [manifesto](MANIFESTO.md#renders). `mix` and `finish`
 are reserved for the Eidobrot engine's channel mixes and outside finishes: a reader of version 2 **must** reject a recipe that has them.
+
+---
+
+This document is licensed under [CC BY 4.0](LICENSE). Credit: Eidobrot, https://eidobrot.enelviento.com
