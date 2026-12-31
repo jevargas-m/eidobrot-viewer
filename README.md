@@ -130,6 +130,19 @@ viewer-min recipe.json --info                       # only its settings and code
 
 All the options are in [docs/USAGE.md](docs/USAGE.md).
 
+## Two ports, one core
+
+Everything about recipes and color is shared, in [`core/`](core). A port is only the part that walks the orbits on that platform's GPU, and
+each one has its own folder:
+
+| Port | Code | Uses the GPU through | Drawn on | By |
+|---|---|---|---|---|
+| **Linux** | [`ports/linux/`](ports/linux) | OpenGL 4.3 | NVIDIA RTX 5070 Laptop | Eidobrot |
+| **macOS** | [`ports/macos/`](ports/macos) | Metal | Apple M6 | [ldelimon](https://github.com/ldelimon), in [#1](https://github.com/jevargas-m/eidobrot-viewer/pull/1) |
+
+Both draw the same figure from the same recipe, with a correlation of 0.999 against the CPU. Without a usable GPU, every platform draws on the
+CPU with [`core/tracer_cpu.cpp`](core/tracer_cpu.cpp). Yours could be the next one: [how to write a port](docs/PORTING.md).
+
 ## Check our work, or beat it
 
 ```bash
