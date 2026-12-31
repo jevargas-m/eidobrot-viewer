@@ -215,8 +215,9 @@ looking at maps made this way, so the chains are part of the figure:
   chain is outside the view, that one is rejected); otherwise, the current one plus a Gaussian jump with σ = 0.005 view widths on each axis.
   It is accepted with probability min(1, f(new) / f(current)).
 - The first 8 steps are not drawn. At each of the next 30, the orbit of the current point is recorded with weight 1 / f.
-- Orbits from 50 to 5000 steps are computed once, with 400,000 chains of 100 steps over the view `[-0.5, 0, 3]` on a 2048 grid, and each view
-  reads its area from there with bilinear interpolation.
+- Orbits from 50 to 5000 steps are computed once over the view `[-0.5, 0, 3]` on a 2048 grid, and each view reads its area from there with
+  bilinear interpolation. For `z^2 + c` with `julia` at 0 that map was drawn evenly at random: it is the true density, with no mark of chains.
+  For the other formulas it takes 400,000 chains of 100 steps.
 
 With many steps this tends to the true density. With 30 it stays marked by its start, and that mark is the figure. **`exact`** seeds the
 chains by picking each starting point with probability proportional to f, corrected for how it was drawn, and does give the true density: the

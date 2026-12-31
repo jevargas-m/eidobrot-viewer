@@ -117,16 +117,18 @@ void Drawing::set(const Recipe& fresh, int side, int samples, Method asked) {
         const bool long_orbits = c.maximum >= 5000;                          // the engine makes a single map of these, over the full view
         g.ref.v = long_orbits ? Window{-.5, 0, 3} : whole_view;
         g.ref.steps = long_orbits ? LONG_REF_STEPS : REF_STEPS;
-        g.ref.start = usual;
+        // The engine drew its 50 to 5000 map of z^2 + c by picking points evenly, not with chains: the true density
+        const bool even = as_recipe && long_orbits && f.is_classic();
+        g.ref.start = even ? Start::Exact : usual;
         // A long orbit leaves many more visits: fewer orbits give an equally clean map
         const double fewer = std::clamp(8. / std::max(1, c.minimum), .12, 1.);
         const int L = long_orbits ? LONG_SIDE : REF_SIDE;
         g.ref.c = {g.ref.v.re, g.ref.v.im, g.ref.v.width / 2, 0, L, L};
         g.ref.goal = REF_GOAL * fewer;
         g.detail.c = photo;
-        g.detail.v = as_recipe ? g.ref.v : its_window;
+        g.detail.v = even ? window_for(photo) : as_recipe ? g.ref.v : its_window;
         g.detail.steps = as_recipe ? g.ref.steps : repeats && !long_orbits ? REF_STEPS : PHOTO_STEPS;
-        g.detail.start = usual == Start::Loose && !repeats && its_window.width < VERY_NARROW ? Start::Exact : usual;
+        g.detail.start = even ? Start::Exact : usual == Start::Loose && !repeats && its_window.width < VERY_NARROW ? Start::Exact : usual;
         const double side = std::max(w, h) * g.detail.v.width / (2 * photo.half);     // the chains work for the whole window
         g.detail.goal = fewer * std::max(1, samples) * std::min(side * side, 8. * double(photo.pixels()));
         ranges.push_back(std::move(g));
