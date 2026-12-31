@@ -74,6 +74,7 @@ struct App {
     Context& gl;
     Mode mode;
     int threads, quality;
+    int method;                                                        // a `Method`
     std::string reason, error, notice;
     std::unique_ptr<Tracer> t;
     std::unique_ptr<Drawing> d;
@@ -107,7 +108,7 @@ struct App {
     fs::path folder = fs::current_path();
     std::vector<std::pair<std::string, bool>> files;                // name, is a folder
 
-    App(Context& c, Mode m, int h, int q) : gl(c), mode(m), threads(h), quality(q) { engine(); }
+    App(Context& c, Mode m, int h, int q, Method how) : gl(c), mode(m), threads(h), quality(q), method(int(how)) { engine(); }
 
     // What can fail on the GPU, such as memory, does not close the program
     template <class F> void guarded(F f) {
@@ -185,7 +186,7 @@ struct App {
         }
         if (pending && side && glfwGetTime() >= moved_at) {
             pending = false, shown = -1, generation++;
-            guarded([&] { d->set(r, side, quality); });
+            guarded([&] { d->set(r, side, quality, Method(method)); });
         }
         if (d && loaded && !pending) {
             guarded([&] {
@@ -284,6 +285,11 @@ struct App {
         ImGui::SliderInt("Quality", &quality, 5, 200, "%d", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
         if (ImGui::IsItemDeactivatedAfterEdit()) changed();
         ImGui::SetItemTooltip("Orbits per pixel. More: less grain, and it takes longer");
+        ImGui::BeginDisabled(r.exact);
+        ImGui::SetNextItemWidth(-scaled(90));
+        if (ImGui::Combo("Method", &method, "As the recipe says\0Exact\0Fast track\0")) changed(0);
+        ImGui::EndDisabled();
+        ImGui::SetItemTooltip("How orbits are chosen. The fast track can change the figure in close framings");
         if (ImGui::Button("Zoom in")) zoom(2, .5, .5);
         ImGui::SameLine(); if (ImGui::Button("Zoom out")) zoom(.5, .5, .5);
         ImGui::SameLine(); if (ImGui::Button("Reset")) r = original, changed(0);
@@ -308,7 +314,7 @@ struct App {
                 photo_recipe = to_save();
                 photo_path = free_name(folder, file_name + "-" + code + "-" + std::to_string(photo_side), ".png");
                 photo = std::make_unique<Drawing>(*t);
-                photo->set(photo_recipe, photo_side, quality);
+                photo->set(photo_recipe, photo_side, quality, Method(method));
                 notice.clear(), error.clear();
             });
         }
@@ -409,7 +415,7 @@ struct App {
                 if (t->is_gpu()) { if (!second_tracer) second_tracer = cpu_tracer(threads); m.push_back(second_tracer.get()); }
                 test_textures.clear();
                 error.clear();
-                test = std::make_unique<Test>(m, test_side, quality, loaded && with_recipe ? &r : nullptr);
+                test = std::make_unique<Test>(m, test_side, quality, loaded && with_recipe ? &r : nullptr, Method(method));
             });
         }
         if (test) {
@@ -534,7 +540,7 @@ int run_window(const Options& p) {
     ImGui::GetStyle().ScaleAllSizes(scale);
     load_font(scale);
     {
-        App app(gl, p.mode, p.threads, p.quality);
+        App app(gl, p.mode, p.threads, p.quality, p.method);
         glfwSetWindowUserPointer(gl.window, &app);
         glfwSetDropCallback(gl.window, [](GLFWwindow* w, int n, const char** p) { if (n > 0) static_cast<App*>(glfwGetWindowUserPointer(w))->open(p[0]); });
         ImGui_ImplGlfw_InitForOpenGL(gl.window, true);

@@ -34,6 +34,8 @@ The bar goes to the error output, and only when that is a terminal, so scripts a
 | `--size N` | longest side in pixels, from 64 up to 24 megapixels | 1200 |
 | `--megapixels N` | instead of `--size`, from 1 to 24 | |
 | `--quality N` | orbits per pixel, from 1 to 500: more means less grain and more time | 20 |
+| `--method recipe\|exact\|fast` | [how orbits are chosen](#how-orbits-are-chosen) | `recipe` |
+| `--fast` | the fast track, the same as `--method fast` | |
 | `--left N`, `--right N`, `--up N`, `--down N` | pan N percent of the photo's width or height | |
 | `--zoom N` | zoom N times into the center; 0.5 zooms out to half | |
 | `--save-recipe FILE.json` | save the recipe, with the new framing if there is one; replaces an existing file | |
@@ -45,6 +47,18 @@ The bar goes to the error output, and only when that is a terminal, so scripts a
 
 Pan and zoom can be repeated and are applied in the order given: `--zoom 2 --right 25` is not the same as `--right 25 --zoom 2`.
 A photo carries its recipe inside, so it can be opened again as one.
+
+### How orbits are chosen
+
+How orbits are looked for changes the figure, not just the grain, and most of all in close framings, which few orbits cross.
+
+| Method | What it does |
+|---|---|
+| `recipe` | **the default**: what the recipe says. With `metropolis`, short chains over the recipe's whole view, started as the engine does: they leave a mark, and the figure was chosen with that mark |
+| `exact` | the true density, with no mark, in any framing |
+| `fast` | the fast track: chains only around the framing. **In close framings it can change the figure**, so do not validate an image with it |
+
+A recipe with `sampling: exact` is always drawn exact. The program says which method it used.
 
 ### Testing the GPU
 

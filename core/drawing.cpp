@@ -97,16 +97,18 @@ void Drawing::release() {
     ranges.clear();
 }
 
-void Drawing::set(const Recipe& fresh, int side, int samples) {
+void Drawing::set(const Recipe& fresh, int side, int samples, Method asked) {
     release();
     r = fresh;
-    stage = 0, turn = 0, ref_seconds = 0;
+    method = r.exact ? Method::Exact : asked;
+    const bool exact = method == Method::Exact, as_recipe = method == Method::Recipe;
+    stage = 0, turn = 0, ref_seconds = spent = 0;
     auto [w, h] = r.dimensions(std::clamp(side, MIN_SIDE, MAX_SIDE));
     const Canvas photo{r.center()[0], r.center()[1], r.half(), r.frame[3], w, h};
     const auto& f = r.formula;
-    const bool repeats = r.view[2] < NARROW && !r.exact;              // narrow view with the usual sampling: repeated as it was, distortion included
+    const bool repeats = as_recipe || (r.view[2] < NARROW && !exact);  // the chains of the engine's maps, over the whole view: their mark is part of the figure
     const Window whole_view{r.view[0], r.view[1], r.view[2]}, its_window = repeats ? whole_view : window_for(photo);
-    const bool is_exact = r.exact || (!repeats && its_window.width < VERY_NARROW);
+    const Start usual = as_recipe ? Start::Engine : exact ? Start::Exact : Start::Loose;
     for (auto& c : r.layers) {
         if (std::any_of(ranges.begin(), ranges.end(), [&](auto& g) { return g.minimum == c.minimum && g.maximum == c.maximum; })) continue;
         Range g{c.minimum, c.maximum, {}};
@@ -115,23 +117,23 @@ void Drawing::set(const Recipe& fresh, int side, int samples) {
         const bool long_orbits = c.maximum >= 5000;                          // the engine makes a single map of these, over the full view
         g.ref.v = long_orbits ? Window{-.5, 0, 3} : whole_view;
         g.ref.steps = long_orbits ? LONG_REF_STEPS : REF_STEPS;
-        g.ref.exact = r.exact && !long_orbits;
+        g.ref.start = usual;
         // A long orbit leaves many more visits: fewer orbits give an equally clean map
         const double fewer = std::clamp(8. / std::max(1, c.minimum), .12, 1.);
         const int L = long_orbits ? LONG_SIDE : REF_SIDE;
         g.ref.c = {g.ref.v.re, g.ref.v.im, g.ref.v.width / 2, 0, L, L};
         g.ref.goal = REF_GOAL * fewer;
         g.detail.c = photo;
-        g.detail.v = its_window;
-        g.detail.steps = repeats && !long_orbits ? REF_STEPS : PHOTO_STEPS;
-        g.detail.exact = is_exact;
-        const double side = std::max(w, h) * its_window.width / (2 * photo.half);     // the chains work for the whole window
+        g.detail.v = as_recipe ? g.ref.v : its_window;
+        g.detail.steps = as_recipe ? g.ref.steps : repeats && !long_orbits ? REF_STEPS : PHOTO_STEPS;
+        g.detail.start = usual == Start::Loose && !repeats && its_window.width < VERY_NARROW ? Start::Exact : usual;
+        const double side = std::max(w, h) * g.detail.v.width / (2 * photo.half);     // the chains work for the whole window
         g.detail.goal = fewer * std::max(1, samples) * std::min(side * side, 8. * double(photo.pixels()));
         ranges.push_back(std::move(g));
     }
 }
 
-std::string Drawing::ref_key(const Range& g) const { return g.key + "@" + std::to_string(r.view[0]) + "," + std::to_string(r.view[2]) + (r.exact ? "x" : ""); }
+std::string Drawing::ref_key(const Range& g) const { return g.key + "@" + std::to_string(r.view[0]) + "," + std::to_string(r.view[2]) + "/" + std::to_string(int(method)); }
 
 // Where exact chains start: points from the whole plane and from the window, picked by the weight each one must carry
 std::vector<Point> Drawing::make_seeds(const Map& m) {
@@ -161,9 +163,33 @@ std::vector<Point> Drawing::make_seeds(const Map& m) {
     return result;
 }
 
+// Where the chains of the engine's maps start: points of the whole plane and then of the window, round by round, keeping the first ones that
+// suffice. They nearly always come from the plane. It is init_chains in the engine
+std::vector<Point> Drawing::engine_seeds(const Map& m) {
+    const size_t N = 1 << 19;
+    const double box = m.o.formula.box(), scale = 2e6 / double(N), enough = m.o.maximum >= 5000 ? 4e5 : 2e5;
+    std::mt19937_64 rng(1);
+    auto u = [&] { return double(rng() >> 11) * 0x1p-53 - .5; };
+    std::vector<Point> p(2 * N), from[2], result;
+    std::vector<float> f;
+    double found[2] = {}, takes[2] = {};
+    for (int round = 0; round < 20 && found[0] + found[1] == 0; round++) {
+        for (size_t i = 0; i < N; i++) p[i] = {float(u() * box), float(u() * box)};
+        for (size_t i = N; i < 2 * N; i++) p[i] = {float(m.v.re + u() * m.v.width), float(m.v.im + u() * m.v.width)};
+        t.visits(m.o, m.v, p, f);
+        for (size_t i = 0; i < p.size(); i++) if (f[i] > 0) from[i >= N].push_back(p[i]), found[i >= N] += scale;
+    }
+    if (found[0] + found[1] == 0) return result;
+    for (int round = 0; round < 20 && takes[0] + takes[1] < enough; round++)
+        for (int k : {0, 1}) takes[k] += std::min(found[k], enough - takes[0] - takes[1]);
+    const size_t of_plane = size_t(SEEDS * takes[0] / (takes[0] + takes[1]));
+    for (size_t i = 0; i < size_t(SEEDS); i++) { const auto& q = from[i >= of_plane]; result.push_back(q[(i < of_plane ? i : i - of_plane) % q.size()]); }
+    return result;
+}
+
 void Drawing::prepare(Map& m) {
     std::vector<Point> s;
-    if (m.exact && (s = make_seeds(m)).empty()) m.empty = true;          // no orbit in this range passes through here
+    if (m.start != Start::Loose && (s = m.start == Start::Exact ? make_seeds(m) : engine_seeds(m)).empty()) m.empty = true;          // no orbit in this range passes through here
     else m.id = t.open(m.o, m.c, m.v, m.steps, s);
 }
 
@@ -175,7 +201,11 @@ bool Drawing::step(Map& m, double part, double seconds) {
     int k = m.done[1] < m.done[0];
     if (n >= 2 && m.done[0] == m.done[1]) n /= 2;                  // keep the two halves even
     const bool first = m.done[0] == 0;
-    m.done[k] += double(t.run(m.id, k, uint64_t(std::ceil(n)), seconds));
+    const auto t0 = Clock::now();
+    const double ran = double(t.run(m.id, k, uint64_t(std::ceil(n)), seconds));
+    m.done[k] += ran;
+    spent += since(t0);
+    m.cost = since(t0) / ran;
     if (first) {                                                     // if nothing landed here, the layer stays empty and the search stops
         Plane v;
         t.read(m.id, 0, v);
@@ -214,16 +244,19 @@ bool Drawing::advance(double seconds) {
     return !ready();
 }
 
+// Time spent against time left, both in seconds: each map tells how long one of its orbits takes
 double Drawing::progress() const {
     if (ready()) return 1;
-    double finished = 0, goal = 0;
-    for (auto& g : ranges)
-        for (const Map* m : {&g.ref, &g.detail}) {
-            if (m->empty || (m == &g.ref && references.count(ref_key(g)))) continue;
-            const double w = 1 + .02 * std::min(g.minimum, 100);        // long orbits cost more
-            finished += w * std::min(m->goal, m->done[0] + m->done[1]), goal += w * m->goal;
-        }
-    return goal > 0 ? std::min(.99, finished / goal) : 0;
+    auto weight = [](const Range& g) { return 1 + .02 * std::min(g.minimum, 100); };        // for those not timed yet: long orbits cost more
+    double left = 0, known = 0, timed = 0;
+    for (int pass = 0; pass < 2; pass++)
+        for (auto& g : ranges)
+            for (const Map* m : {&g.ref, &g.detail}) {
+                if (m->empty || (m == &g.ref && references.count(ref_key(g)))) continue;
+                if (pass) left += missing(*m) * (m->cost > 0 ? m->cost : timed > 0 ? known / timed * weight(g) : 1);
+                else if (m->cost > 0) known += m->cost / weight(g), timed++;
+            }
+    return spent > 0 ? std::min(.99, spent / (spent + left)) : 0;
 }
 
 double Drawing::time_left(double test) {
