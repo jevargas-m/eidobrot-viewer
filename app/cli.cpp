@@ -34,6 +34,10 @@ With no other options it draws the photo and saves it here, with its code in the
 )") + R"(  --size N             longest side in pixels, from 64 (1200); up to 24 megapixels
   --megapixels N       instead of --size, from 1 to 24
   --quality N          orbits per pixel, from 1 to 500 (20): more means less grain
+  --method recipe|exact|fast
+                       how orbits are chosen (recipe)
+  --fast               fast track, the same as --method fast: in close framings it can
+                       change the figure
 
   --left N, --right N, --up N, --down N
                        pan the framing N percent of the photo's width or height
@@ -89,11 +93,15 @@ static void title(const Recipe& r) {
     std::cout << r.code() << (r.name.empty() ? "" : "  " + r.name) << (r.author.empty() ? "" : ", by " + r.author) << "\n";
 }
 
-static void print_info(const Recipe& r) {
+static std::string how(const Recipe& r, Method m) {
+    return r.exact || m == Method::Exact ? "drawn exact" : m == Method::Recipe ? "drawn as the recipe says, metropolis" : "drawn with the fast track: close framings can change";
+}
+
+static void print_info(const Recipe& r, Method m) {
     title(r);
     std::cout << "  formula    " << r.formula.name();
     if (r.formula.julia != 0) std::cout << ", julia " << r.formula.julia << ", c " << r.formula.c;
-    std::cout << "\n  sampling   " << (r.exact ? "exact" : "metropolis") << "\n  view       re " << r.view[0] << ", width " << r.view[2]
+    std::cout << "\n  sampling   " << (r.exact ? "exact" : "metropolis") << " in the recipe; " << how(r, m) << "\n  view       re " << r.view[0] << ", width " << r.view[2]
               << "\n  frame      center " << r.center()[0] << ", " << r.center()[1] << "  longest side " << 2 * r.half() << "  rotation " << r.frame[3] * 57.29578 << " degrees\n  aspect     " << r.aspect << "\n";
     for (auto& c : r.layers)
         std::cout << "  layer      " << c.minimum << " to " << c.maximum << " steps, black " << c.black << ", span " << c.span << ", gamma " << c.gamma
@@ -111,7 +119,7 @@ static int run_test(const Recipe* own, const Options& q, int side) {
     std::vector<Tracer*> m;
     if (has_gpu && q.mode != Mode::Cpu) m.push_back(gpu.get());
     if (q.mode != Mode::Gpu || !has_gpu) m.push_back(cpu.get());
-    Test p(m, side, q.quality, own);
+    Test p(m, side, q.quality, own, q.method);
     ProgressBar bar;
     size_t seen = 0;
     for (bool running = true; running;) {
@@ -143,11 +151,12 @@ static int save_photo(const Recipe& r, const std::string& photo, const Options& 
     const auto [w, h] = r.dimensions(side);
     title(r);
     for (auto& a : r.notes) std::cout << "note: " << a << "\n";
-    std::cout << w << " x " << h << " px, " << size_text(r, side) << "\n" << t->name() << (reason.empty() ? "" : " (no GPU: " + reason + ")") << std::endl;
+    std::cout << w << " x " << h << " px, " << size_text(r, side) << "\n" << t->name() << (reason.empty() ? "" : " (no GPU: " + reason + ")")
+              << "\n" << how(r, q.method) << std::endl;
     {
         ProgressBar bar;
         Drawing d(*t);
-        d.set(r, side, q.quality);
+        d.set(r, side, q.quality, q.method);
         while (d.advance(.25)) bar.put(d.progress(), "drawing");
         bar.put(1, "removing grain and saving");
         save_png(photo, d.painting().paint(), &r);
@@ -190,6 +199,12 @@ int run_cli(int n, char** v, int (*window)(const Options&)) {
             else if (a == "--info") info_only = true;
             else if (a == "--size") side = whole(MIN_SIDE, MAX_SIDE);
             else if (a == "--megapixels") megapixels = real(1, MAX_MEGAPIXELS);
+            else if (a == "--fast") q.method = Method::Fast;
+            else if (a == "--method") {
+                const std::string m = value();
+                if (m != "recipe" && m != "exact" && m != "fast") throw Error("--method is recipe, exact or fast");
+                q.method = m == "recipe" ? Method::Recipe : m == "exact" ? Method::Exact : Method::Fast;
+            }
             else if (a == "--quality") q.quality = whole(1, 500);
             else if (a == "--threads") q.threads = whole(1, 1024);
             else if (a == "--window" && window) {
@@ -219,7 +234,7 @@ int run_cli(int n, char** v, int (*window)(const Options&)) {
         if (side > limit) throw Error("that photo is over 24 megapixels: with this recipe --size goes up to " + std::to_string(limit));
         if (!recipe_copy.empty()) write_file(recipe_copy, r.to_json().write(2) + "\n"), std::cout << recipe_copy << "\n";
         if (test) return run_test(q.path.empty() ? nullptr : &r, q, side);
-        if (info_only) { print_info(r); return 0; }
+        if (info_only) { print_info(r, q.method); return 0; }
         if (photo.empty() && !recipe_copy.empty()) return 0;
         if (photo.empty()) photo = free_name("", std::filesystem::u8path(q.path).stem().u8string() + "-" + r.code() + "-" + std::to_string(side), ".png");
         return save_photo(r, photo, q, side);

@@ -8,6 +8,9 @@ First public version, 0.1.0, for Linux and macOS.
 
 - **Format:** manifesto, specification, JSON Schema and test vectors of `fractal-recipe/2`.
 - **`viewer-min`:** draws a recipe from the terminal at up to 24 megapixels, reframes it and tests the computer.
+- **Method:** by default a recipe is drawn with the sampling it states, over its whole view. `--method exact` gives the true density, and `--fast`
+  the previous shortcut, which could change the figure in close framings.
+- **Progress:** the bar and the time left follow the measured cost of each layer.
 - **`viewer`:** the same, plus a window to look around, zoom and save.
 - **Engines:** CPU, and GPU through OpenGL 4.3 or, on macOS, Metal, by ldelimon. Each port has its folder in `ports/`.
 - **Tools:** `recipe_code.py`, an independent check of codes, `compare.py`, to compare two renderings, and `validate.py`, to check a published image

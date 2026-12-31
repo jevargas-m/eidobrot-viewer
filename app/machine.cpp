@@ -33,7 +33,7 @@ const std::vector<Recipe>& simple_recipes() {
     return r;
 }
 
-Test::Test(std::vector<Tracer*> m, int l, int q, const Recipe* own) : side(l), quality(q), tracers(std::move(m)), recipes(simple_recipes()) {
+Test::Test(std::vector<Tracer*> m, int l, int q, const Recipe* own, Method how) : side(l), quality(q), method(how), tracers(std::move(m)), recipes(simple_recipes()) {
     if (own) recipes.push_back(*own);
 }
 
@@ -52,14 +52,14 @@ bool Test::advance(double seconds) {
     auto elapsed = [&] { return std::chrono::duration<double>(Clock::now() - t0).count(); };
     Tracer& t = *tracers[i / recipes.size()];
     const Recipe& r = recipes[i % recipes.size()];
-    if (!d) { spent = 0; d = std::make_unique<Drawing>(t); d->set(r, SIDE, quality); }
+    if (!d) { spent = 0; d = std::make_unique<Drawing>(t); d->set(r, SIDE, quality, method); }
     if (d->advance(seconds)) { spent += elapsed(); return true; }
     const double before = elapsed();
     Measurement m{t.name(), r.name.empty() ? r.code() : r.name, t.is_gpu(), d->painting().paint(), 0, 0};
     const double paint = elapsed() - before, fixed = d->reference_seconds();
     m.seconds = spent + elapsed();
     auto pixels = [&](int l) { auto w = r.dimensions(l); return double(w[0]) * w[1]; };
-    d->set(r, side, quality);                                        // the requested photo: a moment of each layer, at its real size
+    d->set(r, side, quality, method);                                        // the requested photo: a moment of each layer, at its real size
     m.estimated = fixed + d->time_left(.25) + paint * pixels(side) / pixels(SIDE);
     if (i % recipes.size() >= simple_recipes().size()) m.picture = {};
     results.push_back(std::move(m));
