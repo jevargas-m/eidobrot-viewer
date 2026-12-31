@@ -336,7 +336,8 @@ struct App {
     // A subtracting color is shown by its absolute value, with a minus sign
     static void swatch(const char* id, const std::array<double, 3>& c, bool sign) {
         const bool subtracts = c[0] + c[1] + c[2] < 0;
-        const ImVec4 v(float(std::min(1., std::abs(c[0]))), float(std::min(1., std::abs(c[1]))), float(std::min(1., std::abs(c[2]))), 1);
+        const double brightest = std::max({1., std::abs(c[0]), std::abs(c[1]), std::abs(c[2])});      // over 1, the hue is kept
+        const ImVec4 v(float(std::abs(c[0]) / brightest), float(std::abs(c[1]) / brightest), float(std::abs(c[2]) / brightest), 1);
         const float h = ImGui::GetTextLineHeight();
         ImGui::ColorButton(id, v, ImGuiColorEditFlags_NoTooltip, ImVec2(h * 1.4f, h));
         ImGui::SetItemTooltip("%s%.3f  %.3f  %.3f", sign && subtracts ? "Subtracts: " : "", c[0], c[1], c[2]);
