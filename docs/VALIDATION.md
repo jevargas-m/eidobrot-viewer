@@ -34,8 +34,8 @@ compare at 300 to 500 px, where grain weighs little, and **look at both images t
 python3 tools/validate.py recipe.json image.png --sheets checked/     # needs NumPy and Pillow
 ```
 
-It checks the code, draws the recipe with `build/viewer-min` at 512 px, or at 1024 if that is not enough, compares the two images at 256 px and
-answers with one word:
+It checks the code, draws the recipe with `build/viewer-min` at 512 px, and also at 1024 if that is not enough. It
+keeps the closer drawing, compares the two images at 256 px and answers with one word:
 
 | Answer | Correlation | It means |
 |---|---|---|

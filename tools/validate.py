@@ -72,8 +72,9 @@ def check(recipe, image, o):
         ours = draw(o.viewer, recipe, folder, o.size or SIZE, o.quality)
         r = alike(ours, theirs)
         if r < SAME and not o.size:                                   # fine detail is lost in a small drawing: look again, larger
-            ours = draw(o.viewer, recipe, folder, SIZE * 2, o.quality)
-            r = alike(ours, theirs)
+            larger = draw(o.viewer, recipe, folder, SIZE * 2, o.quality)
+            if alike(larger, theirs) > r:                             # not always better: a very close framing also gains grain
+                ours, r = larger, alike(larger, theirs)
     if o.sheets:                                                      # the published image on the left, the viewer's on the right
         os.makedirs(o.sheets, exist_ok=True)
         sheet = Image.new("RGB", (ours.width * 2 + 8, ours.height), "white")
