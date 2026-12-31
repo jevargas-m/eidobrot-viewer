@@ -191,6 +191,7 @@ CPU with [`core/tracer_cpu.cpp`](core/tracer_cpu.cpp). Yours could be the next o
 ```bash
 python3 tools/recipe_code.py examples/virgen.json   # the code, from a second, independent program
 python3 tools/compare.py mine.png theirs.png        # how alike two renderings are (NumPy and Pillow)
+python3 tools/validate.py recipe.json image.png     # is that image really that fractal? (the same two)
 ```
 
 Against photos from the original engine, this viewer gives a correlation of 0.989 to 0.995 in five of six, and 0.90 to 0.93 in the sixth, a very

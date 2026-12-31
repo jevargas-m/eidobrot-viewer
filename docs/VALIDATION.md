@@ -28,6 +28,26 @@ python3 tools/compare.py mine.png theirs.png          # needs NumPy and Pillow
 It prints a correlation, where 1 is identical. Two correct renderings never match pixel by pixel, because orbits are chosen at random, so
 compare at 300 to 500 px, where grain weighs little, and **look at both images too**: a number does not see a missing halo.
 
+**Both at once,** for an image someone published with its recipe:
+
+```bash
+python3 tools/validate.py recipe.json image.png --sheets checked/     # needs NumPy and Pillow
+```
+
+It checks the code, draws the recipe with `build/viewer-min` at 512 px, and also at 1024 if that is not enough. It
+keeps the closer drawing, compares the two images at 256 px and answers with one word:
+
+| Answer | Correlation | It means |
+|---|---|---|
+| `SAME` | 0.95 or more | the figure is in the fractal |
+| `LOOK` | 0.85 to 0.95 | usually the same figure with other tones or grain. Open the sheet, with both images side by side, and decide |
+| `DIFFERENT` | less than 0.85 | almost always another figure. Look at the sheet: an image with heavy grain can also land here |
+| `FAILED` | | the code does not match, or the viewer cannot draw that recipe |
+
+**Small differences are expected.** Size, framing, screen, compression, numeric precision and the random choice of orbits all change an image a
+little. What must not change is the figure. The limits come from our own gallery: among 12,406 pairs of different published images with the same
+proportions, two pass 0.85, and both are versions of the same figure. An unrelated image did not get there by chance.
+
 ## Check yours
 
 A renderer in any language can say it draws `fractal-recipe/2` if it:
