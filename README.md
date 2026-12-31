@@ -133,7 +133,7 @@ All the options are in [docs/USAGE.md](docs/USAGE.md).
 ## The logo is a fractal
 
 <div align="center">
-<img src="docs/images/logo-fractal.png" height="260" alt="A cat lying down, orange on navy: tail on the left, two ears and two dark eyes"> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/symbol-dark.svg"><img src="assets/symbol-light.svg" height="260" alt="The same cat in two flat colors"></picture>
+<img src="docs/images/logo-fractal.jpg" height="260" alt="A cat lying down, orange on navy: tail on the left, two ears and two dark eyes"> <picture><source media="(prefers-color-scheme: dark)" srcset="assets/symbol-dark.svg"><img src="assets/symbol-light.svg" height="260" alt="The same cat in two flat colors"></picture>
 
 *Left, the fractal [`eb-dsmmbvdt8z`](assets/logo.json) as our engine painted it. Right, the logo: the same picture, traced in two flat colors.*
 </div>
