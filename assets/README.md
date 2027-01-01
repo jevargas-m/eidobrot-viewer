@@ -1,14 +1,15 @@
 # The Eidobrot logo
 
-The cat is the picture this viewer paints from [`logo.json`](logo.json), `eb-x61a840wx9`: orange `#FF7A4D` on navy `#15132B`. It is not traced or
-recolored. The files below hold that picture, 320 px wide (160 in the small icon). Next to the name, the empty sky above the cat is trimmed and the corners are
-rounded.
+Eidobrot is the picture this viewer paints from [`logo.json`](logo.json), `eb-1evpczvez5`: orange `#FF7A4D` and navy `#15132B`. It is not traced or
+recolored. The SVG files hold that picture, 320 px wide (160 in the small icon), without the space around it next to the name.
 
 | File | For |
 |---|---|
-| `logo-dark.svg`, `logo-light.svg` | the cat and the name, on a dark and on a light background |
-| `symbol.svg` | the cat alone |
+| `logo-dark.svg`, `logo-light.svg` | the figure and the name, without a background, to put on a dark and on a light one |
+| `symbol-transparent.png`, `symbol-navy.png`, `symbol-white.png` | the figure alone, at 1280 px, without a background, on navy and on white |
 | `icon.svg`, `icon-small.svg` | the whole square picture, as the app icon |
+
+The white one is `logo.json` with its `background` set to white, which makes it another recipe, `eb-mzjxkck25e`.
 
 ## Using it
 

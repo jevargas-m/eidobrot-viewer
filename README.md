@@ -133,37 +133,44 @@ All the options are in [docs/USAGE.md](docs/USAGE.md).
 ## The logo is a fractal
 
 <div align="center">
-<img src="docs/images/logo-fractal.png" height="320" alt="A cat lying down, orange on navy: tail on the left, two ears and two dark eyes">
+<img src="docs/images/logo-fractal.png" height="320" alt="Eidobrot: an orange figure with a round head, a round body, two small arms and two large eyes, on navy">
 
-*[`eb-x61a840wx9`](assets/logo.json), exactly as this viewer painted it.*
+*Eidobrot, [`eb-1evpczvez5`](assets/logo.json), exactly as this viewer painted it.*
 </div>
 
-Nobody drew, traced or recolored the cat. It is a piece of a Buddhabrot of `z^2 + c` with two layers: one adds orange `#FF7A4D` for the body, and
-the other takes it away for the eyes, over navy `#15132B`. Paint it yourself:
+It is the Mandelbrot set of `z^2 + c`, standing on end. Each part is a kind of orbit: in the body it settles on one value, in the head it jumps between
+two, in the arms it goes around three, and the eyes are where it settles fastest. Paint it yourself:
 
 ```bash
-viewer-min assets/logo.json --size 640 --save cat.png
+viewer-min assets/logo.json --size 640 --save eidobrot.png
+viewer-min assets/logo.json --size 640 --transparent --save eidobrot-transparent.png
 ```
 
 <details>
-<summary><b><code>eb-x61a840wx9</code></b>, the whole recipe</summary>
+<summary><b><code>eb-1evpczvez5</code></b>, the whole recipe</summary>
 
 ```json
 {
   "format": "fractal-recipe/2",
-  "metadata": {"name": "The Eidobrot logo", "author": "Eidobrot", "code": "eb-x61a840wx9"},
+  "metadata": {"name": "Eidobrot", "author": "Eidobrot", "code": "eb-1evpczvez5"},
   "recipe": {
-    "model": {"name": "mandelbrot", "formula": "z^2 + c", "julia": 0.333333, "c": 0},
-    "render": {"name": "buddhabrot"},
-    "sampling": "metropolis",
-    "view": [-0.5, 0, 3],
+    "model": {"name": "mandelbrot", "formula": "z^2 + c", "julia": 0, "c": 0},
+    "render": {
+      "name": "orbit-regions",
+      "regions": [
+        {"period": 1, "multiplier": 1, "color": [1, 0.478431, 0.301961]},
+        {"period": 2, "multiplier": 1, "color": [1, 0.478431, 0.301961]},
+        {"period": 3, "multiplier": 1, "color": [1, 0.478431, 0.301961]},
+        {"period": 1, "multiplier": 0.6, "color": [0.082353, 0.07451, 0.168627]},
+        {"period": 1, "multiplier": 0.3, "color": [1, 0.478431, 0.301961]},
+        {"period": 2, "multiplier": 0.62, "color": [0.082353, 0.07451, 0.168627]},
+        {"period": 2, "multiplier": 0.3, "color": [1, 0.478431, 0.301961]}
+      ]
+    },
+    "view": [-0.4375, 0, 2.1],
     "aspect": 1,
-    "frame": [0.1645902, 0.2051927, 1.6251055, 3.1085563],
-    "layers": [
-      {"iterations": [5, 9], "black": 0.992, "span": 0, "gamma": 20, "color": [-0.9176471, -0.4039216, -0.1333333]},
-      {"iterations": [50, 500], "black": 0.92, "span": 0, "gamma": 20, "color": [0.9176471, 0.4039216, 0.1333333]}
-    ],
-    "background": [0.0823529, 0.0745098, 0.1686275]
+    "frame": [0, 0, 0, 0],
+    "background": [0.082353, 0.07451, 0.168627]
   }
 }
 ```

@@ -8,7 +8,7 @@ First public version, 0.1.0, for Linux and macOS.
 
 - **Format:** manifesto, specification, JSON Schema and test vectors of `fractal-recipe/2`.
 - **Renders:** `buddhabrot`, and `orbit-regions`, which gives flat colors by how long each point's orbit lasts and which cycle it settles into.
-  `examples/eyes.json` and `examples/monito.json` use it, and `--transparent` saves them without a background.
+  `examples/eyes.json` and `examples/eidobrot.json` use it, and `--transparent` saves them without a background.
 - **`viewer-min`:** draws a recipe from the terminal at up to 24 megapixels, reframes it and tests the computer.
 - **Method:** by default a recipe is drawn with the sampling it states, over its whole view. `--method exact` gives the true density, and `--fast`
   the previous shortcut, which could change the figure in close framings.
@@ -17,4 +17,4 @@ First public version, 0.1.0, for Linux and macOS.
 - **Engines:** CPU, and GPU through OpenGL 4.3 or, on macOS, Metal, by ldelimon. Each port has its folder in `ports/`.
 - **Tools:** `recipe_code.py`, an independent check of codes, `compare.py`, to compare two renderings, and `validate.py`, to check a published image
   against its recipe.
-- **Logo:** a cat this viewer paints from a two-layer recipe, `eb-x61a840wx9`, in `assets/logo.json`.
+- **Logo:** Eidobrot, a figure this viewer paints from the recipe `eb-1evpczvez5`, in `assets/logo.json`.

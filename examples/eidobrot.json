@@ -1,6 +1,6 @@
 {
   "format": "fractal-recipe/2",
-  "metadata": {"name": "Monito", "author": "Eidobrot", "code": "eb-1evpczvez5"},
+  "metadata": {"name": "Eidobrot", "author": "Eidobrot", "code": "eb-1evpczvez5"},
   "recipe": {
     "model": {"name": "mandelbrot", "formula": "z^2 + c", "julia": 0, "c": 0},
     "render": {
