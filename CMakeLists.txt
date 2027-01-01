@@ -30,7 +30,7 @@ static const char EXAMPLE_TRICORN[] = R\"json(@TRICORN@)json\";
 " @ONLY)
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS examples/classic.json examples/tricorn.json)
 
-add_library(core STATIC core/json.cpp core/recipe.cpp core/drawing.cpp core/tracer_cpu.cpp)
+add_library(core STATIC core/json.cpp core/recipe.cpp core/drawing.cpp core/regions.cpp core/tracer_cpu.cpp)
 # The port: who walks the orbits on this platform's GPU. See ports/README.md
 if(APPLE AND VIEWER_GPU)
   target_sources(core PRIVATE ports/macos/tracer_metal.mm)
@@ -97,6 +97,7 @@ target_link_libraries(tests PRIVATE core)
 target_compile_options(tests PRIVATE ${WARNINGS})
 add_test(NAME core COMMAND tests ${CMAKE_CURRENT_SOURCE_DIR}/spec/test-vectors.json)
 add_test(NAME viewer-min COMMAND viewer-min ${CMAKE_CURRENT_SOURCE_DIR}/examples/tricorn.json --engine cpu --size 96 --quality 2 --save min.png)
+add_test(NAME orbit-regions COMMAND viewer-min ${CMAKE_CURRENT_SOURCE_DIR}/examples/eyes.json --size 96 --save regions.png)
 
 # Only what this repository builds: not the headers and libraries of GLFW and ImGui
 include(GNUInstallDirs)

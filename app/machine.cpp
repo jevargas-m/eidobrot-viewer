@@ -52,6 +52,7 @@ bool Test::advance(double seconds) {
     auto elapsed = [&] { return std::chrono::duration<double>(Clock::now() - t0).count(); };
     Tracer& t = *tracers[i / recipes.size()];
     const Recipe& r = recipes[i % recipes.size()];
+    if (r.by_regions() && t.is_gpu()) return ++i < tracers.size() * recipes.size();      // the GPU has no part in it
     if (!d) { spent = 0; d = std::make_unique<Drawing>(t); d->set(r, SIDE, quality, method); }
     if (d->advance(seconds)) { spent += elapsed(); return true; }
     const double before = elapsed();

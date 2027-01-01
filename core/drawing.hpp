@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "recipe.hpp"
+#include "regions.hpp"
 #include "tracer.hpp"
 
 constexpr int MIN_SIDE = 64, MAX_MEGAPIXELS = 24;                      // smallest longest side in pixels, and largest photo in megapixels
@@ -24,6 +25,7 @@ struct Painting {
     std::vector<Map> maps;
     std::vector<Tone> tones;
     std::array<float, 3> background{};
+    std::vector<std::array<float, 3>> flat;                            // already colored, pixel by pixel: the `orbit-regions` render
     bool fine = false;                                                 // remove grain carefully (slow) or with one broad blur
     Picture paint();                                                   // consumes the maps
 };
@@ -41,8 +43,8 @@ public:
 
     void set(const Recipe& r, int side, int samples = 20, Method m = DEFAULT_METHOD);          // samples: orbits per pixel for each layer. Starts over
     bool advance(double seconds);                                     // works for about that long; false when nothing is left
-    bool ready() const { return stage >= 4; }
-    bool has_picture() const { return stage >= 2; }
+    bool ready() const { return r.by_regions() ? regions.ready() : stage >= 4; }
+    bool has_picture() const { return r.by_regions() ? regions.has_picture() : stage >= 2; }
     double progress() const;                                           // from 0 to 1
     Painting painting();
     double time_left(double test);                                    // seconds of orbits for the whole photo, timing each layer for that long
@@ -65,6 +67,7 @@ private:
     struct Range { int minimum, maximum; std::string key; Map ref{}, detail{}; };
     Tracer& t;
     Recipe r;
+    RegionDrawing regions;                                             // does all the work when the recipe is made of regions
     std::vector<Range> ranges;
     std::map<std::string, Reference> references;                          // finished references: zooming does not repeat them
     Method method = DEFAULT_METHOD;

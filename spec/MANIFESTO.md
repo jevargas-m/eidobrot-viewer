@@ -60,7 +60,7 @@ Three fields at the top and nothing else: `format`, `metadata` and `recipe`.
 | `metadata` | **optional, and so is everything in it.** What travels with the recipe without changing the figure: `name`, `author`, `code`, and also `size`, `volume`, `provenance`, `made_with` and `notes`. Anything a reader does not know here, it keeps and ignores |
 | `recipe` | **the only required field.** What makes the image that image |
 | `recipe.model` | **what is iterated.** `formula` is one step of the iteration, written out; `name` is for people; `julia` and `c` are the variant |
-| `recipe.render` | **what is drawn with that iteration.** `name` `buddhabrot`: where the escaping orbits pass. It is an object, like the model, so it can grow |
+| `recipe.render` | **what is drawn with that iteration.** `name` `buddhabrot`: where the escaping orbits pass. It is an object, like the model, so it can grow: `orbit-regions` carries its colors inside |
 | `recipe.sampling` | how orbits are chosen: `metropolis` or `exact`. See the table below |
 | `recipe.view` | `[re, im, width]`: the region of the plane that is computed |
 | `recipe.aspect`, `recipe.frame` | width over height, and `[dx, dy, zoom, rotation]`: the crop inside the view |
@@ -88,6 +88,7 @@ nothing. With `julia` from 0 to 1 the same iteration goes from the Buddhabrot (0
 | How it is written | What it draws | In version 2 |
 |---|---|---|
 | `{"name": "buddhabrot"}` | where the orbits that **escape** pass. Each layer takes the orbits that escape within its `iterations` | yes |
+| `{"name": "orbit-regions", "regions": [...]}` | each starting point with a flat color, by **how long its orbit lasts** or **which cycle it settles into**. It has no `layers` and no `sampling` | yes |
 | `{"name": "anti-buddhabrot"}` | where the orbits that **never escape** pass | planned |
 | `{"name": "escape-time"}` | each starting point, by how many steps it takes to escape. The classic Mandelbrot picture | planned |
 | `{"name": "smooth-escape-time"}` | the same, without the bands between step counts | planned |
@@ -96,7 +97,7 @@ nothing. With `julia` from 0 to 1 the same iteration goes from the Buddhabrot (0
 
 A Nebulabrot needs no entry of its own: it is a `buddhabrot` with three layers, one per colour channel, each with its own
 `iterations`. A reader rejects a `render` it cannot draw (rule 3). The planned ones are named here so that everyone uses the same
-word when they arrive; today only `buddhabrot` is accepted.
+word when they arrive; today only `buddhabrot` and `orbit-regions` are accepted.
 
 ## Samplings
 
@@ -134,7 +135,7 @@ They are spellings of the same thing and give **the same code**. A new renderer 
 ## What is left out, on purpose
 
 This JSON represents **one fractal image**. Channel mixes, textures and finishes made by other programs are applications
-built on top of it, and are not part of this version. Neither are other ways of drawing than the Buddhabrot, nor other formulas
+built on top of it, and are not part of this version. Neither are other ways of drawing than the two above, nor other formulas
 than the ones above: they come later, through rules 2 and 3, without breaking what exists.
 
 ## This is enough to draw the image

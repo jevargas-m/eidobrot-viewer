@@ -203,7 +203,8 @@ close framing full of fine dots. What was measured, what was not, and the open p
 Version 0.1.0, for Linux and macOS. Tested on the CPU and on an NVIDIA RTX 5070 Laptop; on macOS, with Metal, on an Apple M6 and
 an M4. **Not tested on AMD, Intel or Windows:** the code is written with them in mind, and [reports and ports are welcome](docs/PORTING.md).
 
-It draws `z^2 + c`, Tricorn, Celtic and `z^3` to `z^8`, with their Julia variants, as a Buddhabrot. Other renders have a reserved name in the
+It draws `z^2 + c`, Tricorn, Celtic and `z^3` to `z^8`, with their Julia variants, as a Buddhabrot, and flat
+`orbit-regions` such as [`examples/eyes.json`](examples/eyes.json). Other renders have a reserved name in the
 format and nobody drawing them yet.
 
 ## Contributing

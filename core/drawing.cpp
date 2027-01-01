@@ -103,6 +103,7 @@ void Drawing::set(const Recipe& fresh, int side, int samples, Method asked) {
     method = r.exact ? Method::Exact : asked;
     const bool exact = method == Method::Exact, as_recipe = method == Method::Recipe;
     stage = 0, turn = 0, ref_seconds = spent = 0;
+    if (r.by_regions()) { regions.set(r, std::clamp(side, MIN_SIDE, MAX_SIDE), samples); return; }
     auto [w, h] = r.dimensions(std::clamp(side, MIN_SIDE, MAX_SIDE));
     const Canvas photo{r.center()[0], r.center()[1], r.half(), r.frame[3], w, h};
     const auto& f = r.formula;
@@ -218,6 +219,7 @@ bool Drawing::step(Map& m, double part, double seconds) {
 
 // Stages: 0, a rough whole view; 1, a first image; 2, the finished whole view; 3, the finished image
 bool Drawing::advance(double seconds) {
+    if (r.by_regions()) return regions.advance(seconds);
     const auto t0 = Clock::now();
     do {
         if (ready() || ranges.empty()) return false;
@@ -249,6 +251,7 @@ bool Drawing::advance(double seconds) {
 // Time spent against time left, both in seconds: each map tells how long one of its orbits takes
 double Drawing::progress() const {
     if (ready()) return 1;
+    if (r.by_regions()) return regions.progress();
     auto weight = [](const Range& g) { return 1 + .02 * std::min(g.minimum, 100); };        // for those not timed yet: long orbits cost more
     double left = 0, known = 0, timed = 0;
     for (int pass = 0; pass < 2; pass++)
@@ -262,6 +265,7 @@ double Drawing::progress() const {
 }
 
 double Drawing::time_left(double test) {
+    if (r.by_regions()) return regions.time_left(test);
     double s = 0;
     for (auto& g : ranges) {
         const auto t0 = Clock::now();
@@ -332,6 +336,11 @@ double Drawing::mean(const Reference& f, const Canvas& c) const {
 
 Painting Drawing::painting() {
     Painting p;
+    if (r.by_regions()) {
+        p.width = regions.size()[0], p.height = regions.size()[1];
+        p.flat = regions.pixels(), p.fine = ready();
+        return p;
+    }
     if (ranges.empty()) return p;
     const Canvas& photo = ranges[0].detail.c;
     p.width = photo.width, p.height = photo.height;
@@ -377,7 +386,7 @@ Picture Painting::paint() {
     Picture im{width, height, {}};
     const size_t n = size_t(width) * size_t(height);
     if (!n) return im;
-    std::vector<std::array<float, 3>> x(n, background);
+    std::vector<std::array<float, 3>> x = flat.empty() ? std::vector<std::array<float, 3>>(n, background) : std::move(flat);
     for (size_t k = 0; k < maps.size(); k++) {
         Map& m = maps[k];
         Plane d;
@@ -402,12 +411,13 @@ Picture Painting::paint() {
         }
     }
     im.rgb.resize(n * 3);
+    const bool noise = !maps.empty();                                  // flat colors come out exact
     each_chunk(n, [&](size_t i, size_t j) {
         uint32_t rng = uint32_t(i) * 2654435761u + 1;                   // half a level of noise: no banding in gradients
         for (; i < j; i++)
             for (size_t c = 0; c < 3; c++) {
                 rng ^= rng << 13, rng ^= rng >> 17, rng ^= rng << 5;
-                im.rgb[i * 3 + c] = (unsigned char)std::clamp(x[i][c] * 255 + float(rng >> 8) * 0x1p-24f, 0.f, 255.f);
+                im.rgb[i * 3 + c] = (unsigned char)std::clamp(x[i][c] * 255 + (noise ? float(rng >> 8) * 0x1p-24f : .5f), 0.f, 255.f);
             }
     });
     return im;

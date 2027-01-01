@@ -34,6 +34,8 @@ void only(const Json& j, std::initializer_list<const char*> fields, const std::s
               where + ": this viewer does not know `" + english(p.first) + "`, so it could not draw it right");
 }
 
+const char* const REGIONS = "orbit-regions";
+
 // `render` and `sampling` can be {"name": "..."} or just the word
 const Json* word(const Json* j, const std::string& where) {
     if (!j || j->type != Json::Object) return j;
@@ -278,12 +280,24 @@ std::string Recipe::canonical() const {
     for (size_t i = 0; i < cs.size(); i++) o += (i ? "," : "") + text(cs[i]);
     o += "]," + m(background);
     if (exact) o += ",\"exacto\"";
+    if (!formula.is_classic() || by_regions()) o += ",{";
     if (!formula.is_classic()) {
-        o += ",{\"formula\":{";
+        o += "\"formula\":{";
         if (formula.c != 0) o += "\"c\":" + std::to_string(millionths(formula.c)) + ",";
         if (formula.julia != 0) o += "\"julia\":" + std::to_string(millionths(formula.julia)) + ",";
         if (formula.power != 2) o += "\"potencia\":" + std::to_string(millionths(formula.power)) + ",";
-        o += std::string("\"tipo\":\"") + formula_type(formula) + "\"}}";
+        o += std::string("\"tipo\":\"") + formula_type(formula) + "\"}";
+        if (!by_regions()) o += "}";
+    }
+    if (by_regions()) {                                                // its own fields, in alphabetical order; the regions keep theirs, because each covers the earlier ones
+        o += std::string(formula.is_classic() ? "" : ",") + "\"render\":{\"name\":\"" + REGIONS + "\",\"regions\":[";
+        for (size_t i = 0; i < regions.size(); i++) {
+            const Region& g = regions[i];
+            o += std::string(i ? "," : "") + "{\"color\":" + m(g.color);
+            if (g.period) o += ",\"multiplier\":" + std::to_string(millionths(g.multiplier)) + ",\"period\":" + std::to_string(millionths(g.period)) + "}";
+            else o += ",\"survives\":" + std::to_string(millionths(g.survives)) + "}";
+        }
+        o += "]}}";
     }
     return o + "]";
 }
@@ -307,8 +321,22 @@ Json Recipe::to_json() const {
     for (auto& c : layers)
         cs.list.push_back(Json::make_object().put("iterations", Json::from_list({double(c.minimum), double(c.maximum)})).put("black", c.black)
                                .put("span", c.span).put("gamma", c.gamma).put("color", l(c.color)));
-    r.put("model", f).put("render", Json::make_object().put("name", "buddhabrot")).put("sampling", exact ? "exact" : "metropolis").put("view", l(view)).put("aspect", aspect)
-        .put("frame", l(frame)).put("layers", cs).put("background", l(background));
+    Json render = Json::make_object().put("name", by_regions() ? REGIONS : "buddhabrot");
+    if (by_regions()) {
+        Json gs;
+        gs.type = Json::List;
+        for (auto& g : regions) {
+            Json o = Json::make_object();
+            g.period ? o.put("period", g.period).put("multiplier", g.multiplier) : o.put("survives", g.survives);
+            gs.list.push_back(o.put("color", l(g.color)));
+        }
+        render.put("regions", gs);
+    }
+    r.put("model", f).put("render", render);
+    if (!by_regions()) r.put("sampling", exact ? "exact" : "metropolis");
+    r.put("view", l(view)).put("aspect", aspect).put("frame", l(frame));
+    if (!by_regions()) r.put("layers", cs);
+    r.put("background", l(background));
     Json m = Json::make_object();                                        // everything that is not the recipe
     if (!name.empty()) m.put("name", name);
     if (!author.empty()) m.put("author", author);
@@ -349,8 +377,16 @@ Recipe Recipe::from_json(const Json& original) {
         require(!render, "`model` is an object with the formula; how it is drawn goes in `render`");
         std::swap(model, render);
     }
-    render = word(render, "`render`");
-    require(!render || (render->type == Json::Text && render->text == "buddhabrot"), "this viewer can only render as buddhabrot");
+    const Json* regions = nullptr;
+    if (render && render->type == Json::Object && render->find("nombre") && render->find("nombre")->text == REGIONS) {
+        only(*render, {"nombre", "regions"}, "`render`");
+        regions = render->find("regions");
+        require(regions && regions->type == Json::List && !regions->list.empty() && regions->list.size() <= 24, "`render`: `regions` must have 1 to 24 regions");
+        require(!r.find("capas") && !r.find("muestreo"), "`orbit-regions` has neither `layers` nor `sampling`: its colors go in `regions`");
+    } else {
+        render = word(render, "`render`");
+        require(!render || (render->type == Json::Text && render->text == "buddhabrot"), "this viewer can only render as buddhabrot or, with its regions, as orbit-regions");
+    }
     require(!model || model->type == Json::Object, "`model` must be an object with `formula`");
     require(!model || !r.find("formula"), "the formula goes in `model` or in `formula`, not in both");
     if (inside) only(r, {"modelo", "pintado", "vista", "proporcion", "encuadre", "capas", "fondo", "muestreo", "formula", "procedencia", "volumen", "tamano", "codigo"}, "recipe");
@@ -368,9 +404,29 @@ Recipe Recipe::from_json(const Json& original) {
         require(m->type == Json::Text && m->text == "exacto" && o.view[2] < 1, "`sampling` can only be metropolis, or exact in views narrower than 1");
         o.exact = true;
     }
+    if (regions) for (auto& c : regions->list) {
+        require(c.type == Json::Object, "each region must be an object");
+        const bool cycle = c.find("period") != nullptr;
+        cycle ? only(c, {"period", "multiplier", "color"}, "region with `period`") : only(c, {"survives", "color"}, "region");
+        Region g;
+        auto whole = [&](const char* k, double lo, double hi) {
+            const std::string q = std::string("region: `") + k + "` is a whole number from " + std::to_string(int(lo)) + " to " + std::to_string(int(hi));
+            const double x = number(c.find(k), q, lo, hi);
+            require(x == std::floor(x), q);
+            return int(x);
+        };
+        if (cycle) {
+            g.period = whole("period", 1, 12);
+            g.multiplier = round6(number(c.find("multiplier"), "region: `multiplier` goes from 0.001 to 1", .001, 1));
+        } else g.survives = whole("survives", 1, 1000);
+        g.color = list<3>(c.find("color"), "color");
+        for (double x : g.color) require(x >= 0 && x <= 1, "region: `color` goes from 0 to 1, because it covers what is under it");
+        o.regions.push_back(g);
+    }
     const Json* cs = r.find("capas");
-    require(cs && cs->type == Json::List && !cs->list.empty() && cs->list.size() <= 24, "`layers` must have 1 to 24 layers");
-    for (auto& c : cs->list) {
+    const std::vector<Json> none;
+    require(regions || (cs && cs->type == Json::List && !cs->list.empty() && cs->list.size() <= 24), "`layers` must have 1 to 24 layers");
+    for (auto& c : regions ? none : cs->list) {
         require(c.type == Json::Object, "each layer must be an object");
         only(c, {"rango", "color", "negro", "amplitud", "gamma"}, "layer");
         Layer k;
@@ -385,6 +441,8 @@ Recipe Recipe::from_json(const Json& original) {
     }
     if (model) { const Json f = formula_from_model(*model); o.formula = formula_from(&f); }
     else o.formula = formula_from(r.find("formula"));
+    require(!regions || ((o.formula.type == Formula::Mandelbrot || o.formula.type == Formula::Multibrot) && o.formula.julia == 0),
+            "`orbit-regions` is only defined for z^2 + c to z^8 + c, with `julia` at 0");
 
     for (const Json* x : {static_cast<const Json*>(&j), &r})
         if (const Json* c = x->find("codigo"))

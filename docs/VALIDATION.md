@@ -91,6 +91,7 @@ The recipe fixes the figure. How to get there faster, cleaner or larger is open.
 - **Grain.** Two independent halves tell noise from detail at five scales, in `remove_grain`. There may be better estimators.
 - **Precision.** The GPU uses single precision, which limits how far a frame can zoom.
 - **Large photos.** 24 megapixels take about 200 MB per step range. Tiling would lift the limit.
+- **Flat regions** (`orbit-regions`) are drawn on the CPU, point by point. They would fit a shader well.
 - **Other renders:** `anti-buddhabrot`, `escape-time`, `distance-estimate` and the rest have a [reserved name](../spec/MANIFESTO.md#renders) and no code.
 
 If you try one, publish the recipe, both images, the correlation, the time and the hardware. A result that did not work is useful too.

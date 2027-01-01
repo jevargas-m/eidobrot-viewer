@@ -94,6 +94,7 @@ static void title(const Recipe& r) {
 }
 
 static std::string how(const Recipe& r, Method m) {
+    if (r.by_regions()) return "drawn point by point, on the CPU";
     return r.exact || m == Method::Exact ? "drawn exact" : m == Method::Recipe ? "drawn as the recipe says, metropolis" : "drawn with the fast track: close framings can change";
 }
 
@@ -101,11 +102,17 @@ static void print_info(const Recipe& r, Method m) {
     title(r);
     std::cout << "  formula    " << r.formula.name();
     if (r.formula.julia != 0) std::cout << ", julia " << r.formula.julia << ", c " << r.formula.c;
-    std::cout << "\n  sampling   " << (r.exact ? "exact" : "metropolis") << " in the recipe; " << how(r, m) << "\n  view       re " << r.view[0] << ", width " << r.view[2]
+    std::cout << "\n  " << (r.by_regions() ? "render     orbit-regions; " : r.exact ? "sampling   exact in the recipe; " : "sampling   metropolis in the recipe; ") << how(r, m) << "\n  view       re " << r.view[0] << ", width " << r.view[2]
               << "\n  frame      center " << r.center()[0] << ", " << r.center()[1] << "  longest side " << 2 * r.half() << "  rotation " << r.frame[3] * 57.29578 << " degrees\n  aspect     " << r.aspect << "\n";
     for (auto& c : r.layers)
         std::cout << "  layer      " << c.minimum << " to " << c.maximum << " steps, black " << c.black << ", span " << c.span << ", gamma " << c.gamma
                   << ", color " << c.color[0] << " " << c.color[1] << " " << c.color[2] << "\n";
+    for (auto& g : r.regions) {
+        std::cout << "  region     ";
+        if (g.period) std::cout << "settles into a cycle of " << g.period << ", multiplier below " << g.multiplier;
+        else std::cout << "does not escape before step " << g.survives;
+        std::cout << ", color " << g.color[0] << " " << g.color[1] << " " << g.color[2] << "\n";
+    }
     for (auto& a : r.notes) std::cout << "  note: " << a << "\n";
 }
 
@@ -151,14 +158,13 @@ static int save_photo(const Recipe& r, const std::string& photo, const Options& 
     const auto [w, h] = r.dimensions(side);
     title(r);
     for (auto& a : r.notes) std::cout << "note: " << a << "\n";
-    std::cout << w << " x " << h << " px, " << size_text(r, side) << "\n" << t->name() << (reason.empty() ? "" : " (no GPU: " + reason + ")")
-              << "\n" << how(r, q.method) << std::endl;
+    std::cout << w << " x " << h << " px, " << size_text(r, side) << "\n" << (r.by_regions() ? "" : t->name() + (reason.empty() ? "" : " (no GPU: " + reason + ")") + "\n") << how(r, q.method) << std::endl;
     {
         ProgressBar bar;
         Drawing d(*t);
         d.set(r, side, q.quality, q.method);
         while (d.advance(.25)) bar.put(d.progress(), "drawing");
-        bar.put(1, "removing grain and saving");
+        bar.put(1, r.by_regions() ? "saving" : "removing grain and saving");
         save_png(photo, d.painting().paint(), &r);
     }
     std::cout << photo << "  in " << duration_text(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) << "\n";

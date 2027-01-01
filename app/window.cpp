@@ -254,7 +254,8 @@ struct App {
         if (code != original.code()) ImGui::SameLine(), ImGui::TextDisabled("from %s", original.code().c_str());
         row("Formula", "%s", r.formula.name());
         if (r.formula.julia != 0) row("Julia", "%.4g, c %.4g", r.formula.julia, r.formula.c);
-        row("Sampling", "%s", r.exact ? "exact" : "metropolis");
+        if (r.by_regions()) row("Render", "%s", "orbit-regions");
+        else row("Sampling", "%s", r.exact ? "exact" : "metropolis");
         row("View", "re %.4f, width %.4f", r.view[0], r.view[2]);
         row("Center", "%.6f, %.6f", r.center()[0], r.center()[1]);
         row("Longest side", "%.6f", 2 * r.half());
@@ -263,7 +264,21 @@ struct App {
         row("Background", "%s", "");
         ImGui::SameLine(0, 0);
         swatch("background", r.background, false);
-        if (ImGui::BeginTable("layers", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+        if (r.by_regions() && ImGui::BeginTable("regions", 2, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
+            for (const char* c : {"Region", "Color"}) ImGui::TableSetupColumn(c);
+            ImGui::TableHeadersRow();
+            for (size_t i = 0; i < r.regions.size(); i++) {
+                auto& g = r.regions[i];
+                ImGui::PushID(int(i));
+                ImGui::TableNextColumn();
+                if (g.period) ImGui::Text("Cycle of %d, below %.3g", g.period, g.multiplier);
+                else ImGui::Text("Inside until step %d", g.survives);
+                ImGui::TableNextColumn(); swatch("color", g.color, false);
+                ImGui::PopID();
+            }
+            ImGui::EndTable();
+        }
+        if (!r.by_regions() && ImGui::BeginTable("layers", 5, ImGuiTableFlags_RowBg | ImGuiTableFlags_SizingStretchProp)) {
             for (const char* c : {"Steps", "Color", "Black", "Span", "Gamma"}) ImGui::TableSetupColumn(c);
             ImGui::TableHeadersRow();
             for (size_t i = 0; i < r.layers.size(); i++) {
@@ -285,7 +300,7 @@ struct App {
         ImGui::SliderInt("Quality", &quality, 5, 200, "%d", ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
         if (ImGui::IsItemDeactivatedAfterEdit()) changed();
         ImGui::SetItemTooltip("Orbits per pixel. More: less grain, and it takes longer");
-        ImGui::BeginDisabled(r.exact);
+        ImGui::BeginDisabled(r.exact || r.by_regions());
         ImGui::SetNextItemWidth(-scaled(90));
         if (ImGui::Combo("Method", &method, "As the recipe says\0Exact\0Fast track\0")) changed(0);
         ImGui::EndDisabled();

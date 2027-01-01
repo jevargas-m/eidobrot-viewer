@@ -15,6 +15,7 @@ and the [test vectors](test-vectors.json), a program that has never seen Eidobro
 8. [How it is painted](#8-how-it-is-painted)
 9. [Inside a PNG](#9-inside-a-png)
 10. [How the format grows](#10-how-the-format-grows)
+11. [The orbit-regions render](#11-the-orbit-regions-render)
 
 ## 1. Rules
 
@@ -45,12 +46,12 @@ Which figure it is. It can be painted again at any size.
 | Field | Value | If missing |
 |---|---|---|
 | `model` | what is iterated: `formula` ([section 4](#4-the-formula-language)); `name`, for people; `julia`, from 0 to 1; and `c`, a real number from -2 to 2 | `z^2 + c`, with `julia` and `c` at 0 |
-| `render` | `{"name": "buddhabrot"}`, or just the word. The only one in version 2 | `buddhabrot` |
+| `render` | `{"name": "buddhabrot"}`, or just the word; or `{"name": "orbit-regions", "regions": [...]}`, [section 11](#11-the-orbit-regions-render) | `buddhabrot` |
 | `sampling` | `"metropolis"` or `"exact"`. `exact` only goes with views narrower than 1 | `metropolis` |
 | `view` | `[re, im, width]`: a square of the complex plane, with its center and side | required |
 | `aspect` | width over height, from 0.2 to 5 | 1 |
 | `frame` | `[dx, dy, zoom, rotation]`: position inside the view, zoom in powers of 2, rotation in radians | required |
-| `layers` | a list. Layers are added, so their order does not matter | required |
+| `layers` | a list. Layers are added, so their order does not matter | required, except with `orbit-regions`, which has none |
 | `background` | `[r, g, b]`, usually from 0 to 1 | required |
 
 Each layer:
@@ -134,7 +135,7 @@ The format was born inside a project that works in Spanish, and codes were compu
 | sampling | `exact` | `exacto` |
 | format | `fractal-recipe/2` | `receta-fractal/1` |
 
-`gamma`, `color`, `julia` and `c` are spelled the same. The internal spelling has no `metadata`: those fields sit next to `receta`. Instead
+`gamma`, `color`, `julia` and `c` are spelled the same, and so is an `orbit-regions` `render`, whole. The internal spelling has no `metadata`: those fields sit next to `receta`. Instead
 of `model`, it has `formula`, an object with `tipo` and its parameters:
 
 | Shared formula | Internal `formula` |
@@ -160,7 +161,7 @@ when `julia` is 0, and the whole `formula` when it is just `{"tipo": "mandelbrot
    lowest to highest, comparing number by number.
 3. **Sampling.** If it is `exact`, the text `"exacto"` is appended to the list.
 4. **Everything else.** If the recipe, in internal normal form, has any other field, **a single object** with all of them is appended.
-   In version 2 that can only be `formula`. Inside it, at any depth: numbers as in step 1; texts, `true` and `false` as they are;
+   In version 2 that can only be `formula` and, when it is `orbit-regions`, `render`. Inside it, at any depth: numbers as in step 1; texts, `true` and `false` as they are;
    lists in their order; object keys sorted; and nothing whose value is `null`.
 5. **Text.** The list is written as JSON without spaces, with the keys of each object sorted, in UTF-8. This is the form of
    [JCS, RFC 8785](https://www.rfc-editor.org/rfc/rfc8785); as every number is already whole, there is no doubt about how to write it.
@@ -269,9 +270,43 @@ networks strip it.
 | A field in the metadata | it is added | an old reader ignores it |
 | Something that does not fit | version 3 | readers of version 2 reject it by its version |
 
-Foreseen and not yet defined: other renders besides `buddhabrot`, a choice of which projection of z and c is drawn, `c` with an imaginary part,
+Foreseen and not yet defined: other renders besides `buddhabrot` and `orbit-regions`, a choice of which projection of z and c is drawn, `c` with an imaginary part,
 and color channels per layer. The renders and samplings with a reserved name are in the [manifesto](MANIFESTO.md#renders). `mix` and `finish`
 are reserved for the Eidobrot engine's channel mixes and outside finishes: a reader of version 2 **must** reject a recipe that has them.
+
+## 11. The `orbit-regions` render
+
+Flat colors by what the orbit of each point does: whether it lasts, and which cycle it settles into. Nothing is drawn at random, so two
+programs give the same picture, up to the softening of the edges.
+
+```json
+"render": {"name": "orbit-regions", "regions": [
+  {"survives": 2, "color": [0.376471, 0.407843, 0.823529]},
+  {"period": 1, "multiplier": 1, "color": [1, 0.478431, 0.301961]},
+  {"period": 1, "multiplier": 0.6, "color": [0.082353, 0.07451, 0.168627]}
+]}
+```
+
+`regions` has from 1 to 24, each of one of these two kinds:
+
+| Region | The points p it covers |
+|---|---|
+| `{"survives": n, "color"}` | those whose orbit does not escape before step n, a whole number from 1 to 1000. Steps are counted from 0 and the orbit escapes at the first one with \|z\|² > 4, as in section 8: with n = 1, \|p\| <= 2 |
+| `{"period": q, "multiplier": m, "color"}` | those whose orbit settles into an attracting cycle of exactly q points, from 1 to 12, whose multiplier is less than m, from 0.001 to 1 |
+
+- **The orbit** starts at z = 0 and each step is z ← zⁿ + p. Only `z^2 + c` to `z^8 + c` with `julia` at 0 have this render: with one critical
+  point, which is where the orbit starts, a point has at most one attracting cycle and its orbit goes to it.
+- **The multiplier** is the size of the derivative along the cycle: the product of \|n·zⁿ⁻¹\| over its q points. It is 0 at the center of
+  each bulb of the set and 1 at its edge, so `multiplier` 1 is the whole bulb, and less than 1 a piece of it around its center. For `z^2 + c` it
+  is \|1 - sqrt(1 - 4p)\| for q = 1 and 4·\|p + 1\| for q = 2.
+- **All the bulbs of a period** are covered, not only the large ones. With q = 3 there are three: two large ones beside the body, and the small copy of
+  the set at -1.755.
+- **Order matters.** Regions are painted over the `background` in the order of the list, and each covers the earlier ones: colors replace, they
+  do not add. They go from 0 to 1. The code keeps that order.
+- **There are no `layers` and no `sampling`:** a recipe with this render that has either is invalid. In the code, the list of layers is empty:
+  `[[-500000,0,3300000],1000000,[0,0,0,0],[],[82353,74510,168627],{"render":{"name":"orbit-regions","regions":[...]}}]`.
+- **The frame** is the one of section 8, step 7, and the color is computed at the point itself, not read from a map. Edges are softened by averaging
+  the color of several points inside each pixel, in the values of the file. How many is up to each renderer.
 
 ---
 
