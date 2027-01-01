@@ -75,7 +75,27 @@ imitation of the engine's in C++, checked against one real preview: 0.998.
 | `exact` | 0.975 | 13 of 60 |
 | `fast`, which was the only one before | 0.975 | 21 of 60 |
 
-Speed was measured with what is now the fast track. On that laptop, for `classic.json` at 2048 px: 4 to 6 s on the GPU and 49 s on the CPU's 32 threads. On an Apple M6, with Metal: 9 s on the GPU and 21 s on the CPU's 12 threads.
+### Speed
+
+Seconds of wall clock for the whole `viewer-min`, saving included, on one recipe of `z^2 + c`. At 2048 px these are medians of 3 runs at quality 20
+and 2 at quality 100; at 24 megapixels (4899 px) there is a single run. The Mac was timed by its owner, with another application open.
+The recipe is a larger one from the gallery and is not in this repository.
+
+| | M6, Metal, `fast` | RTX 5070, OpenGL, `recipe` | RTX 5070, OpenGL, `fast` | RTX 5070, CUDA experiment, `fast` |
+|---|---|---|---|---|
+| 2048 px, quality 20 | 5.1 | 2.1 | 2.1 | 2.0 |
+| 2048 px, quality 100 | 23 | 4.7 | 4.8 | 4.0 |
+| 24 MP, quality 20 | 32 | 15.9 | 16.0 | 15.3 |
+| 24 MP, quality 100 | 151 | 46.1 | 46.9 | 42.7 |
+
+On this recipe the default costs the same as the fast track.
+
+**Why there is no CUDA engine.** The experiment drew the same image (correlation 0.999 with OpenGL) and was 2 to 18% faster here. On another
+recipe, at 24 megapixels and quality 100, it was 1.8 times faster: 35 s against 61 s, one run each. That did not justify a second engine that
+only works on NVIDIA.
+
+An older measurement, also with the fast track, of `classic.json` at 2048 px: 4 to 6 s on the same laptop's GPU and 49 s on its CPU's 32 threads;
+on the M6, 9 s with Metal and 21 s on the CPU's 12 threads.
 
 **Not measured yet:** all six photos were `z^2 + c`, so Tricorn, Celtic, multibrots and Julia variants have not been compared with the engine.
 The six photos are not in this repository.
