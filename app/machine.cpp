@@ -75,6 +75,8 @@ std::string duration_text(double s) {
     return m < 90 ? std::to_string(m) + " min" : std::to_string(m / 60) + " h " + std::to_string(m % 60) + " min";
 }
 
+Recipe logo_recipe() { return Recipe::from_text(EXAMPLE_LOGO); }
+
 std::string size_text(const Recipe& r, int side, bool transparent) {
     const auto [w, h] = r.dimensions(side);
     const double mb = png_size(w, h, transparent) / 1e6;

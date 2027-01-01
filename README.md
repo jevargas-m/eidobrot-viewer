@@ -139,11 +139,11 @@ All the options are in [docs/USAGE.md](docs/USAGE.md).
 </div>
 
 It is the Mandelbrot set of `z^2 + c`, standing on end. Each part is a kind of orbit: in the body it settles on one value, in the head it jumps between
-two, in the arms it goes around three, and the eyes are where it settles fastest. Paint it yourself:
+two, in the arms it goes around three, and the eyes are where it settles fastest. Its recipe is built into the viewer, so you can paint it without a file:
 
 ```bash
-viewer-min assets/logo.json --size 640 --save eidobrot.png
-viewer-min assets/logo.json --size 640 --transparent --save eidobrot-transparent.png
+viewer-min --logo --size 640 --save eidobrot.png
+viewer-min --logo --size 640 --transparent --save eidobrot-transparent.png
 ```
 
 <details>

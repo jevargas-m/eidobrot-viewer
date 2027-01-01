@@ -17,4 +17,4 @@ First public version, 0.1.0, for Linux and macOS.
 - **Engines:** CPU, and GPU through OpenGL 4.3 or, on macOS, Metal, by ldelimon. Each port has its folder in `ports/`.
 - **Tools:** `recipe_code.py`, an independent check of codes, `compare.py`, to compare two renderings, and `validate.py`, to check a published image
   against its recipe.
-- **Logo:** Eidobrot, a figure this viewer paints from the recipe `eb-1evpczvez5`, in `assets/logo.json`.
+- **Logo:** Eidobrot, a figure this viewer paints from the recipe `eb-1evpczvez5`, in `assets/logo.json`. It is built in: `--logo` draws it without a file.
