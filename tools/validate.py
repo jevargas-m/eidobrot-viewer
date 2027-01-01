@@ -28,9 +28,12 @@ import recipe_code
 SAME, LOOK, SIDE, SIZE = .95, .85, 256, 512
 
 
-def open_flat(path):
-    """An image without transparency: what is behind it is not in the recipe, so it cannot be guessed."""
+def open_flat(path, background=None):
+    """An image without transparency. Only an `orbit-regions` recipe says what goes behind it: its background."""
     i = Image.open(path)
+    if background:
+        under = Image.new("RGBA", i.size, tuple(round(255 * min(1, max(0, v))) for v in background) + (255,))
+        return Image.alpha_composite(under, i.convert("RGBA")).convert("RGB")
     if "A" in i.convert("RGBA" if "transparency" in i.info else i.mode).getbands() and i.convert("RGBA").getextrema()[3][0] < 255:
         raise ValueError("the image has transparent parts; put it on its background first")
     return i.convert("RGB")
@@ -67,7 +70,9 @@ def check(recipe, image, o):
     code, stated = recipe_code.code(j["recipe"]), j.get("metadata", {}).get("code")
     if stated not in (None, code):
         raise ValueError(f"the file says {stated}, but its numbers give {code}")
-    theirs = open_flat(image)
+    render = j["recipe"].get("render")
+    flat = isinstance(render, dict) and render.get("name") == "orbit-regions"
+    theirs = open_flat(image, j["recipe"]["background"] if flat else None)
     with tempfile.TemporaryDirectory() as folder:
         ours = draw(o.viewer, recipe, folder, o.size or SIZE, o.quality)
         r = alike(ours, theirs)

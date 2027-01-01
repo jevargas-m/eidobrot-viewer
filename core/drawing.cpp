@@ -338,7 +338,8 @@ Painting Drawing::painting() {
     Painting p;
     if (r.by_regions()) {
         p.width = regions.size()[0], p.height = regions.size()[1];
-        p.flat = regions.pixels(), p.fine = ready();
+        for (size_t i = 0; i < 3; i++) p.background[i] = float(r.background[i]);
+        p.flat = regions.pixels(), p.coverage = regions.coverage(), p.fine = ready();
         return p;
     }
     if (ranges.empty()) return p;
@@ -382,10 +383,21 @@ Painting Drawing::painting() {
     return p;
 }
 
-Picture Painting::paint() {
-    Picture im{width, height, {}};
+Picture Painting::paint(bool transparent) {
+    Picture im{width, height, {}, {}};
     const size_t n = size_t(width) * size_t(height);
     if (!n) return im;
+    if (transparent) {                                                 // take the background out of the edges, or they would keep a rim of its color
+        if (coverage.size() != n) throw Error(NO_TRANSPARENCY);
+        im.alpha.resize(n);
+        each_chunk(n, [&](size_t i, size_t j) {
+            for (; i < j; i++) {
+                const float a = coverage[i];
+                im.alpha[i] = (unsigned char)(a * 255 + .5f);
+                if (a > 0) for (size_t c = 0; c < 3; c++) flat[i][c] = (flat[i][c] - (1 - a) * background[c]) / a;
+            }
+        });
+    }
     std::vector<std::array<float, 3>> x = flat.empty() ? std::vector<std::array<float, 3>>(n, background) : std::move(flat);
     for (size_t k = 0; k < maps.size(); k++) {
         Map& m = maps[k];
@@ -424,8 +436,8 @@ Picture Painting::paint() {
 }
 
 // ------------------------------------------------------------------ PNG, uncompressed: no library needed
-double png_size(int width, int height) {
-    const double raw = (width * 3. + 1) * height;
+double png_size(int width, int height, bool transparent) {
+    const double raw = (width * (transparent ? 4. : 3.) + 1) * height;
     return raw + 5 * std::ceil(raw / 65535) + 1500;                // the 65535-byte blocks and, roughly, the recipe
 }
 
@@ -442,11 +454,15 @@ void save_png(const std::string& path, const Picture& im, const Recipe* r) {
         for (const std::string* p : {&type, &d}) for (char x : *p) c = table[(c ^ (unsigned char)x) & 255] ^ c >> 8;
         s += be(uint32_t(d.size())) + type + d + be(~c);
     };
-    chunk("IHDR", be(uint32_t(im.width)) + be(uint32_t(im.height)) + std::string("\x08\x02\0\0\0", 5));
+    chunk("IHDR", be(uint32_t(im.width)) + be(uint32_t(im.height)) + std::string(im.alpha.empty() ? "\x08\x02\0\0\0" : "\x08\x06\0\0\0", 5));
     if (r) chunk("iTXt", std::string("eidobrot\0\0\0\0\0", 13) + r->to_json().write());
     std::string raw;
     const size_t row = size_t(im.width) * 3;
-    for (size_t y = 0; y < size_t(im.height); y++) { raw += '\0'; raw.append(reinterpret_cast<const char*>(&im.rgb[y * row]), row); }
+    for (size_t y = 0; y < size_t(im.height); y++) {
+        raw += '\0';
+        if (im.alpha.empty()) { raw.append(reinterpret_cast<const char*>(&im.rgb[y * row]), row); continue; }
+        for (size_t i = y * size_t(im.width); i < (y + 1) * size_t(im.width); i++) raw.append(reinterpret_cast<const char*>(&im.rgb[i * 3]), 3), raw += char(im.alpha[i]);
+    }
     std::string z = "\x78\x01";
     for (size_t i = 0; i < raw.size(); i += 65535) {
         const size_t n = std::min<size_t>(65535, raw.size() - i);

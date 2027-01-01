@@ -57,5 +57,5 @@ private:
 };
 
 std::string duration_text(double s);                                        // "2 min"
-std::string size_text(const Recipe& r, int side);                         // "2.6 megapixels, 7.8 MB"
+std::string size_text(const Recipe& r, int side, bool transparent = false);                         // "2.6 megapixels, 7.8 MB"
 std::string free_name(const std::filesystem::path& folder, const std::string& base, const char* extension);   // a name that overwrites nothing
