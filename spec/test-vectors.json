@@ -646,6 +646,184 @@
           {"rango": [5, 50], "color": [0.19, 0.185, 0.215], "negro": 0.642, "amplitud": 0.256, "gamma": 2.024}
         ]
       }
+    },
+    {
+      "case": "flat regions: the order of the regions counts",
+      "code": "eb-fxp3486nj6",
+      "sha256": "7f6c3220d5918c78ec4296347276b15e26907308049aee05aea993b7d504c97c",
+      "canonical": "[[-500000,0,3300000],1000000,[0,0,0,0],[],[82353,74510,168627],{\"render\":{\"name\":\"orbit-regions\",\"regions\":[{\"color\":[376471,407843,823529],\"survives\":2000000},{\"color\":[1000000,478431,301961],\"multiplier\":1000000,\"period\":1000000},{\"color\":[1000000,478431,301961],\"multiplier\":1000000,\"period\":2000000},{\"color\":[1000000,478431,301961],\"multiplier\":1000000,\"period\":3000000},{\"color\":[82353,74510,168627],\"multiplier\":600000,\"period\":1000000},{\"color\":[1000000,478431,301961],\"multiplier\":300000,\"period\":1000000},{\"color\":[82353,74510,168627],\"multiplier\":620000,\"period\":2000000},{\"color\":[1000000,478431,301961],\"multiplier\":300000,\"period\":2000000}]}}]",
+      "recipe": {
+        "model": {
+          "name": "mandelbrot",
+          "formula": "z^2 + c",
+          "julia": 0,
+          "c": 0
+        },
+        "render": {
+          "name": "orbit-regions",
+          "regions": [
+            {
+              "survives": 2,
+              "color": [0.376471, 0.407843, 0.823529]
+            },
+            {
+              "period": 1,
+              "multiplier": 1,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 2,
+              "multiplier": 1,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 3,
+              "multiplier": 1,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 1,
+              "multiplier": 0.6,
+              "color": [0.082353, 0.07451, 0.168627]
+            },
+            {
+              "period": 1,
+              "multiplier": 0.3,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 2,
+              "multiplier": 0.62,
+              "color": [0.082353, 0.07451, 0.168627]
+            },
+            {
+              "period": 2,
+              "multiplier": 0.3,
+              "color": [1, 0.478431, 0.301961]
+            }
+          ]
+        },
+        "view": [-0.5, 0, 3.3],
+        "aspect": 1,
+        "frame": [0, 0, 0, 0],
+        "background": [0.082353, 0.07451, 0.168627]
+      },
+      "internal": {
+        "vista": [-0.5, 0, 3.3],
+        "proporcion": 1,
+        "encuadre": [0, 0, 0, 0],
+        "fondo": [0.082353, 0.07451, 0.168627],
+        "render": {
+          "name": "orbit-regions",
+          "regions": [
+            {
+              "survives": 2,
+              "color": [0.376471, 0.407843, 0.823529]
+            },
+            {
+              "period": 1,
+              "multiplier": 1,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 2,
+              "multiplier": 1,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 3,
+              "multiplier": 1,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 1,
+              "multiplier": 0.6,
+              "color": [0.082353, 0.07451, 0.168627]
+            },
+            {
+              "period": 1,
+              "multiplier": 0.3,
+              "color": [1, 0.478431, 0.301961]
+            },
+            {
+              "period": 2,
+              "multiplier": 0.62,
+              "color": [0.082353, 0.07451, 0.168627]
+            },
+            {
+              "period": 2,
+              "multiplier": 0.3,
+              "color": [1, 0.478431, 0.301961]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "case": "flat regions of z^3 + c",
+      "code": "eb-9n8xq2enqm",
+      "sha256": "4d51db89d5bd397275b0ed9a872ca69a66e8e3d8e81529b63d097851635dcc24",
+      "canonical": "[[0,0,3000000],1500000,[100000,0,250000,300000],[],[1000000,1000000,1000000],{\"formula\":{\"potencia\":3000000,\"tipo\":\"multibrot\"},\"render\":{\"name\":\"orbit-regions\",\"regions\":[{\"color\":[200000,300000,400000],\"survives\":3000000},{\"color\":[900000,500000,100000],\"multiplier\":1000000,\"period\":1000000},{\"color\":[0,0,0],\"multiplier\":456790,\"period\":2000000}]}}]",
+      "recipe": {
+        "model": {
+          "name": "multibrot",
+          "formula": "z^3 + c",
+          "julia": 0,
+          "c": 0
+        },
+        "render": {
+          "name": "orbit-regions",
+          "regions": [
+            {
+              "survives": 3,
+              "color": [0.2, 0.3, 0.4]
+            },
+            {
+              "period": 1,
+              "multiplier": 1,
+              "color": [0.9, 0.5, 0.1]
+            },
+            {
+              "period": 2,
+              "multiplier": 0.4567895,
+              "color": [0, 0, 0]
+            }
+          ]
+        },
+        "view": [0, 0, 3],
+        "aspect": 1.5,
+        "frame": [0.1, 0, 0.25, 0.3],
+        "background": [1, 1, 1]
+      },
+      "internal": {
+        "vista": [0, 0, 3],
+        "proporcion": 1.5,
+        "encuadre": [0.1, 0, 0.25, 0.3],
+        "fondo": [1, 1, 1],
+        "render": {
+          "name": "orbit-regions",
+          "regions": [
+            {
+              "survives": 3,
+              "color": [0.2, 0.3, 0.4]
+            },
+            {
+              "period": 1,
+              "multiplier": 1,
+              "color": [0.9, 0.5, 0.1]
+            },
+            {
+              "period": 2,
+              "multiplier": 0.4567895,
+              "color": [0, 0, 0]
+            }
+          ]
+        },
+        "formula": {
+          "tipo": "multibrot",
+          "potencia": 3
+        }
+      }
     }
   ],
   "formulas": {

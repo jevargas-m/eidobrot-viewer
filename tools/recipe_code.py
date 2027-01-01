@@ -41,13 +41,20 @@ def formula(model):
 
 def canonical(recipe):
     """The one text that every spelling of the same recipe gives."""
-    layers = sorted([*map(int, c["iterations"]), q(c["black"]), q(c["span"]), q(c["gamma"]), *map(q, c["color"])] for c in recipe["layers"])
+    render = recipe.get("render", "buddhabrot")
+    regions = render["regions"] if isinstance(render, dict) and render["name"] == "orbit-regions" else None      # these keep their order
+    layers = [] if regions else sorted([*map(int, c["iterations"]), q(c["black"]), q(c["span"]), q(c["gamma"]), *map(q, c["color"])] for c in recipe["layers"])
     out = [[q(v) for v in recipe["view"]], q(recipe.get("aspect", 1)), [q(v) for v in recipe["frame"]], layers, [q(v) for v in recipe["background"]]]
     if recipe.get("sampling", "metropolis") == "exact":
         out.append("exacto")
+    others = {}
     f = formula(recipe.get("model", {"formula": "z^2 + c"}))
     if f:
-        out.append({"formula": {k: v if isinstance(v, str) else q(v) for k, v in f.items()}})
+        others["formula"] = {k: v if isinstance(v, str) else q(v) for k, v in f.items()}
+    if regions:
+        others["render"] = {"name": "orbit-regions", "regions": [{k: [q(x) for x in v] if k == "color" else q(v) for k, v in g.items()} for g in regions]}
+    if others:
+        out.append(others)
     return json.dumps(out, separators=(",", ":"), sort_keys=True)
 
 

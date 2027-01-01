@@ -112,7 +112,9 @@ is not compressed, so its weight is known before drawing. *Test this computer* i
 ## What it draws and what it does not
 
 It reads `fractal-recipe/2`, and also `fractal-recipe/1` and `receta-fractal/1`, and writes the first. It draws `z^2 + c`, Tricorn, Celtic and
-`z^3` to `z^8`, with their Julia part, and both samplings. The `eb-...` code is computed and checked: if the file states another one, it does
+`z^3` to `z^8`, with their Julia part, and both samplings. It also draws
+[`orbit-regions`](../spec/SPECIFICATION.md#11-the-orbit-regions-render), flat colors for `z^2 + c` to `z^8 + c`, always on the CPU; there `--quality` is the
+points per pixel that soften the edges, and `--method` changes nothing. The `eb-...` code is computed and checked: if the file states another one, it does
 not open.
 
 - **It rejects** what it cannot do and would change the figure: channel mixes, outside finishes and other formulas.

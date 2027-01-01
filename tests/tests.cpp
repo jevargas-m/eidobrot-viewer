@@ -1,5 +1,6 @@
 // Core tests: no window, no GPU and nothing to download. The argument is spec/test-vectors.json.
 #include <cmath>
+#include <complex>
 #include <functional>
 #include <iostream>
 
@@ -157,6 +158,39 @@ int main(int n, char** v) {
         };
         const double e = away(exact), a = away(fast);
         check(e < .6 * a, "up close, the exact drawing is a crop of the whole photo: " + std::to_string(e) + ", and on the fast track " + std::to_string(a));
+    }
+    {                                                                  // flat regions: what the orbit does, against what is known exactly
+        check(fate_of(2, -2.1, 0, 50, 3).escape == 0 && fate_of(2, .5, 0, 50, 0).escape == 4, "the step at which an orbit escapes");
+        for (const auto& [re, im] : {std::pair{.1, .2}, {-.5, .1}, {.24, .01}, {-.74, .005}}) {
+            const std::complex<double> c(re, im);
+            const Fate f = fate_of(2, re, im, 50, 3);                   // cycles of 1 and 2 have a formula
+            check(f.period == 1 && std::abs(f.multiplier - std::abs(1. - std::sqrt(1. - 4. * c))) < 1e-9, "multiplier of a cycle of 1");
+        }
+        for (double re : {-1., -.9, -1.2, -.76}) check(fate_of(2, re, .01, 50, 3).period == 2 && std::abs(fate_of(2, re, .01, 50, 3).multiplier - 4 * std::hypot(re + 1, .01)) < 1e-9, "multiplier of a cycle of 2");
+        check(fate_of(2, -.1226, .7449, 50, 3).period == 3 && fate_of(2, -.1226, .7449, 50, 2).period == 0, "a cycle of 3, and not looking for it");
+        check(fate_of(3, .1, .1, 50, 2).period == 1 && fate_of(2, .3, .6, 50, 3).period == 0, "z^3, and a point without a short cycle");
+
+        const Json r = Json::read(R"({"view": [-0.5, 0, 3.3], "frame": [0, 0, 0, 0], "background": [0, 0, 1], "render": {"name": "orbit-regions", "regions": [
+            {"survives": 1, "color": [0, 1, 0]}, {"period": 1, "multiplier": 1, "color": [1, 0, 0]}, {"period": 1, "multiplier": 0.5, "color": [1, 1, 1]}]}})");
+        const Recipe flat = Recipe::from_json(r);
+        check(Recipe::from_json(flat.to_json()).code() == flat.code() && flat.to_json().find("recipe")->find("layers") == nullptr, "regions, written and read");
+        Recipe turned = flat;
+        std::swap(turned.regions[1], turned.regions[2]);
+        check(turned.code() != flat.code(), "the order of the regions changes the code");
+        d.set(flat, 99, 9);
+        while (d.advance(1)) {}
+        const Picture im = d.painting().paint();
+        auto at = [&](double re, double i) { const auto p = flat.fraction(re, i); const size_t k = (size_t(p[1] * 99) * 99 + size_t(p[0] * 99)) * 3; return im.rgb[k] << 16 | im.rgb[k + 1] << 8 | im.rgb[k + 2]; };
+        check(at(-2.1, 0) == 0x0000ff && at(-1, 0) == 0x00ff00 && at(-.6, 0) == 0xff0000 && at(0, 0) == 0xffffff, "each region with its exact color");
+        const Json& render = *r.find("render");
+        auto one = [&](const char* g) { return with(r, "render", with(render, "regions", Json::read(std::string("[") + g + "]"))); };
+        check(!rejects([&] { Recipe::from_json(one(R"({"survives": 2, "color": [0, 0, 0]})")); }), "a single region");
+        for (const char* g : {"", "3", R"({"color": [0, 0, 0]})", R"({"survives": 2})", R"({"survives": 0, "color": [0, 0, 0]})", R"({"survives": 2.5, "color": [0, 0, 0]})", R"({"survives": 2, "color": [0, 0, 2]})",
+                              R"({"period": 2, "color": [0, 0, 0]})", R"({"period": 13, "multiplier": 1, "color": [0, 0, 0]})", R"({"period": 2, "multiplier": 0, "color": [0, 0, 0]})", R"({"period": 2, "multiplier": 1, "survives": 2, "color": [0, 0, 0]})"})
+            check(rejects([&] { Recipe::from_json(one(g)); }), std::string("a region that is not valid: ") + g);
+        check(rejects([&] { Recipe::from_json(with(r, "sampling", "metropolis")); }) && rejects([&] { Recipe::from_json(with(r, "layers", *inside.find("layers"))); }), "regions with sampling or layers");
+        check(rejects([&] { Recipe::from_json(with(r, "render", "orbit-regions")); }) && rejects([&] { Recipe::from_json(with(r, "model", Json::make_object().put("formula", "conj(z)^2 + c"))); })
+                 && rejects([&] { Recipe::from_json(with(r, "model", Json::make_object().put("formula", "z^2 + c").put("julia", .5))); }), "regions that are not defined");
     }
     Recipe empty = base;                                               // with julia 1 and c = 0, nothing lasts between 1000 and 2000 steps
     empty.formula.julia = 1;

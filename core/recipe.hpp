@@ -22,11 +22,20 @@ struct Layer {
     std::array<double, 3> color{};
 };
 
+// One flat color of the `orbit-regions` render: where the orbit does not escape before a step, or where it settles into a cycle
+struct Region {
+    int survives = 0;                                                  // used when period is 0
+    int period = 0;
+    double multiplier = 1;                                             // only where the cycle attracts more than this, from 0 to 1
+    std::array<double, 3> color{};
+};
+
 struct Recipe {
     std::array<double, 3> view{};                                     // re, im, width
     double aspect = 1;
     std::array<double, 4> frame{};                                  // dx, dy, zoom (powers of 2), rotation
     std::vector<Layer> layers;
+    std::vector<Region> regions;                                       // instead of layers, when the render is `orbit-regions`
     std::array<double, 3> background{};
     bool exact = false;
     Formula formula;
@@ -46,6 +55,8 @@ struct Recipe {
     void look(double x, double y) { drag(-x, -y); }                  // moves the frame: x > 0 goes right, y > 0 goes down
     void round_frame();                                                  // to the decimals it is written with: the code is that of what ends up in the file
     void drag(double x, double y);                                    // drags the image by that fraction of its width and height
+
+    bool by_regions() const { return !regions.empty(); }
 
     std::string canonical() const;
     std::string code() const;                                        // eb-...
