@@ -95,7 +95,7 @@ struct App {
     std::future<void> saving;
     int photo_side = 2048;
     int megapixels = 4;
-    bool custom = false;
+    bool custom = false, transparent = false, photo_transparent = false;
 
     std::unique_ptr<Tracer> second_tracer;                                 // the CPU, to compare it in the test
     std::unique_ptr<Test> test;
@@ -179,7 +179,7 @@ struct App {
         if (photo) {
             guarded([&] {
                 if (photo->advance(t->is_gpu() ? .025 : .08)) return;
-                saving = std::async(std::launch::async, [p = photo->painting(), r = photo_recipe, f = photo_path]() mutable { save_png(f, p.paint(), &r); });
+                saving = std::async(std::launch::async, [p = photo->painting(), r = photo_recipe, f = photo_path, clear = photo_transparent]() mutable { save_png(f, p.paint(clear), &r); });
                 photo.reset();
             });
             return true;
@@ -324,9 +324,14 @@ struct App {
         ImGui::SeparatorText("Photo");
         ImGui::BeginDisabled(photo || saving.valid());
         pick_photo_size();
+        if (r.by_regions()) {
+            ImGui::Checkbox("Transparent background", &transparent);
+            ImGui::SetItemTooltip("Saves the photo without its background. The window still shows it");
+        }
         if (ImGui::Button("Save photo")) {
             guarded([&] {
                 photo_recipe = to_save();
+                photo_transparent = transparent && r.by_regions();
                 photo_path = free_name(folder, file_name + "-" + code + "-" + std::to_string(photo_side), ".png");
                 photo = std::make_unique<Drawing>(*t);
                 photo->set(photo_recipe, photo_side, quality, Method(method));
@@ -365,7 +370,7 @@ struct App {
             for (int m : {1, 2, 4, 6, 8, 12, 16, MAX_MEGAPIXELS}) {
                 const auto [w, h] = r.dimensions(r.side_for(m));
                 char q[80];
-                std::snprintf(q, sizeof q, "%d MP: %d x %d px, %.0f MB", m, w, h, png_size(w, h) / 1e6);
+                std::snprintf(q, sizeof q, "%d MP: %d x %d px, %.0f MB", m, w, h, png_size(w, h, transparent && r.by_regions()) / 1e6);
                 if (ImGui::Selectable(q, !custom && m == megapixels)) megapixels = m, custom = false;
             }
             if (ImGui::Selectable("Custom...", custom)) custom = true;
@@ -379,7 +384,7 @@ struct App {
         }
         const auto [w, h] = r.dimensions(photo_side);
         ImGui::Text("%d x %d px", w, h);
-        ImGui::TextUnformatted(size_text(r, photo_side).c_str());
+        ImGui::TextUnformatted(size_text(r, photo_side, transparent && r.by_regions()).c_str());
     }
     static void pick_side(const char* id, int& l, int limit) {
         const auto& e = ImGui::GetStyle();                             // room for four digits and the two buttons, with any font

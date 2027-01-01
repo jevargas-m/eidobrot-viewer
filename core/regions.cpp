@@ -70,7 +70,7 @@ void RegionDrawing::set(const Recipe& fresh, int side, int samples) {
     width = d[0], height = d[1], row = 0, steps = longest_period = 0;
     grid = std::clamp(int(std::lround(std::sqrt(samples))), 1, 22);
     for (auto& g : r.regions) steps = std::max(steps, g.survives), longest_period = std::max(longest_period, g.period);
-    sum.assign(size_t(width) * size_t(height), {});
+    sum.assign(size_t(width) * size_t(height), {}), covered.assign(sum.size(), 0);
 }
 
 void RegionDrawing::draw(size_t from, size_t to) {
@@ -91,6 +91,7 @@ void RegionDrawing::draw(size_t from, size_t to) {
                     if (g.period ? f.period == g.period && f.multiplier < g.multiplier : f.escape < 0 || f.escape >= g.survives) color = &g.color;
                 auto& s = sum[y * size_t(width) + x];
                 for (size_t i = 0; i < 3; i++) s[i] += float((*color)[i]);
+                covered[y * size_t(width) + x] += color != &r.background;
             }
         }
     });
@@ -118,7 +119,7 @@ double RegionDrawing::time_left(double test) {
         done += std::min(few, size_t(height));
     }
     const double s = since(t0) / double(done) * double(rows());
-    sum.assign(sum.size(), {}), row = 0;
+    sum.assign(sum.size(), {}), covered.assign(sum.size(), 0), row = 0;
     return s;
 }
 
@@ -126,8 +127,14 @@ std::vector<std::array<float, 3>> RegionDrawing::pixels() const {
     auto o = sum;
     if (!height) return o;
     for (size_t y = 0; y < size_t(height); y++) {
-        const size_t n = row / size_t(height) + (y < row % size_t(height));
+        const size_t n = samples_in(y);
         for (size_t x = 0; n && x < size_t(width); x++) for (float& v : o[y * size_t(width) + x]) v /= float(n);
     }
+    return o;
+}
+
+std::vector<float> RegionDrawing::coverage() const {
+    auto o = covered;
+    for (size_t i = 0; i < o.size(); i++) o[i] /= float(std::max<size_t>(1, samples_in(i / size_t(width))));
     return o;
 }

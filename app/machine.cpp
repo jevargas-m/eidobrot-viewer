@@ -75,9 +75,9 @@ std::string duration_text(double s) {
     return m < 90 ? std::to_string(m) + " min" : std::to_string(m / 60) + " h " + std::to_string(m % 60) + " min";
 }
 
-std::string size_text(const Recipe& r, int side) {
+std::string size_text(const Recipe& r, int side, bool transparent) {
     const auto [w, h] = r.dimensions(side);
-    const double mb = png_size(w, h) / 1e6;
+    const double mb = png_size(w, h, transparent) / 1e6;
     const double mp = w * double(h) / 1e6;
     char s[80];
     std::snprintf(s, sizeof s, "%.*f megapixels, %.*f MB", mp < 1 ? 2 : 1, mp, mb < 1 ? 2 : mb < 10 ? 1 : 0, mb);

@@ -12,9 +12,12 @@
 constexpr int MIN_SIDE = 64, MAX_MEGAPIXELS = 24;                      // smallest longest side in pixels, and largest photo in megapixels
 constexpr int MAX_SIDE = 11000;                                     // 24 megapixels at the most elongated aspect
 
+constexpr char NO_TRANSPARENCY[] = "only orbit-regions recipes can go without a background: in a buddhabrot the layers are added to it, so there is nothing to cut out";
+
 struct Picture {
     int width = 0, height = 0;
     std::vector<unsigned char> rgb;
+    std::vector<unsigned char> alpha;                                  // empty if it is opaque, which is the usual
 };
 
 // What painting needs, apart from the tracer: it can run on another thread while orbits continue
@@ -26,8 +29,9 @@ struct Painting {
     std::vector<Tone> tones;
     std::array<float, 3> background{};
     std::vector<std::array<float, 3>> flat;                            // already colored, pixel by pixel: the `orbit-regions` render
+    std::vector<float> coverage;                                       // and how much of each pixel is not background
     bool fine = false;                                                 // remove grain carefully (slow) or with one broad blur
-    Picture paint();                                                   // consumes the maps
+    Picture paint(bool transparent = false);                           // consumes the maps. transparent: without its background, only for `orbit-regions`
 };
 
 // How orbits are chosen. Recipe: as it says; with `metropolis`, like the engine's maps it was chosen on. Exact: the true density, without the mark
@@ -86,5 +90,5 @@ private:
     double missing(const Map& m, double part = 1) const { return m.empty ? 0 : std::max(0., m.goal * part - m.done[0] - m.done[1]); }
 };
 
-double png_size(int width, int height);                                   // bytes in the file: it is not compressed, so it is known before painting
+double png_size(int width, int height, bool transparent = false);         // bytes in the file: it is not compressed, so it is known before painting
 void save_png(const std::string& path, const Picture& im, const Recipe* r = nullptr);      // with the recipe inside

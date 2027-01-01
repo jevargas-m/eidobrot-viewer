@@ -34,6 +34,7 @@ The bar goes to the error output, and only when that is a terminal, so scripts a
 | `--size N` | longest side in pixels, from 64 up to 24 megapixels | 1200 |
 | `--megapixels N` | instead of `--size`, from 1 to 24 | |
 | `--quality N` | orbits per pixel, from 1 to 500: more means less grain and more time | 20 |
+| `--transparent` | save without the background, with soft edges. Only for `orbit-regions` recipes: in a Buddhabrot the layers are added to the background, so there is nothing to cut out | |
 | `--method recipe\|exact\|fast` | [how orbits are chosen](#how-orbits-are-chosen) | `recipe` |
 | `--fast` | the fast track, the same as `--method fast` | |
 | `--left N`, `--right N`, `--up N`, `--down N` | pan N percent of the photo's width or height | |
@@ -114,7 +115,8 @@ is not compressed, so its weight is known before drawing. *Test this computer* i
 It reads `fractal-recipe/2`, and also `fractal-recipe/1` and `receta-fractal/1`, and writes the first. It draws `z^2 + c`, Tricorn, Celtic and
 `z^3` to `z^8`, with their Julia part, and both samplings. It also draws
 [`orbit-regions`](../spec/SPECIFICATION.md#11-the-orbit-regions-render), flat colors for `z^2 + c` to `z^8 + c`, always on the CPU; there `--quality` is the
-points per pixel that soften the edges, and `--method` changes nothing. The `eb-...` code is computed and checked: if the file states another one, it does
+points per pixel that soften the edges, and `--method` changes nothing. With `--transparent`, or *Transparent background* in the
+window, the photo is saved without its background. The recipe and its code stay the same. The `eb-...` code is computed and checked: if the file states another one, it does
 not open.
 
 - **It rejects** what it cannot do and would change the figure: channel mixes, outside finishes and other formulas.

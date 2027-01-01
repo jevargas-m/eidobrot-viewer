@@ -23,12 +23,15 @@ public:
     double time_left(double test);
     std::array<int, 2> size() const { return {width, height}; }
     std::vector<std::array<float, 3>> pixels() const;                  // the mean of the samples so far
+    std::vector<float> coverage() const;                               // how much of each pixel some region covers; the rest is background
 
 private:
     Recipe r;
     int width = 0, height = 0, grid = 0, steps = 0, longest_period = 0;
     size_t row = 0;                                                    // rows done, over all the passes: each pass adds one sample to every pixel
     std::vector<std::array<float, 3>> sum;
+    std::vector<float> covered;                                        // samples that fall in some region
+    size_t samples_in(size_t y) const { return row / size_t(height) + (y < row % size_t(height)); }
     size_t rows() const { return size_t(height) * size_t(grid) * size_t(grid); }
     void draw(size_t from, size_t to);
 };

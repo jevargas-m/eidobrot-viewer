@@ -182,6 +182,27 @@ int main(int n, char** v) {
         const Picture im = d.painting().paint();
         auto at = [&](double re, double i) { const auto p = flat.fraction(re, i); const size_t k = (size_t(p[1] * 99) * 99 + size_t(p[0] * 99)) * 3; return im.rgb[k] << 16 | im.rgb[k + 1] << 8 | im.rgb[k + 2]; };
         check(at(-2.1, 0) == 0x0000ff && at(-1, 0) == 0x00ff00 && at(-.6, 0) == 0xff0000 && at(0, 0) == 0xffffff, "each region with its exact color");
+        {                                                              // without its background: what no region covers is clear, and the rest keeps its color
+            Recipe cut = flat;
+            cut.regions.erase(cut.regions.begin());
+            d.set(cut, 99, 16);
+            while (d.advance(1)) {}
+            const Picture whole = d.painting().paint(), clear = d.painting().paint(true);
+            bool same = true, solid = true;
+            size_t none = 0, all = 0, edge = 0;
+            for (size_t i = 0; i < 99 * 99; i++) {
+                const int a = clear.alpha[i];
+                a == 0 ? none++ : a == 255 ? all++ : edge++;
+                for (size_t c = 0; c < 3; c++) same &= std::abs((clear.rgb[i * 3 + c] * a + (c == 2 ? 255 : 0) * (255 - a)) / 255. - whole.rgb[i * 3 + c]) < 1.5;
+                if (a) solid &= clear.rgb[i * 3] >= 254;                 // red or white, with no blue rim
+            }
+            check(whole.alpha.empty() && none > 1000 && all > 500 && edge > 20, "a transparent background, with soft edges");
+            check(same && solid, "put back on its background, it is the same picture, and its edges carry no background color");
+            save_png("clear.png", clear, &cut);
+            check(Recipe::open("clear.png").code() == cut.code() && std::abs(png_size(99, 99, true) - double(read_file("clear.png").size())) < 1200, "the transparent PNG, its size and its recipe");
+            d.set(base, 64, 1);
+            check(rejects([&] { d.painting().paint(true); }), "a buddhabrot has no background to take out");
+        }
         const Json& render = *r.find("render");
         auto one = [&](const char* g) { return with(r, "render", with(render, "regions", Json::read(std::string("[") + g + "]"))); };
         check(!rejects([&] { Recipe::from_json(one(R"({"survives": 2, "color": [0, 0, 0]})")); }), "a single region");

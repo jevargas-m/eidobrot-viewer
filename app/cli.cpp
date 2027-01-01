@@ -34,6 +34,7 @@ With no other options it draws the photo and saves it here, with its code in the
 )") + R"(  --size N             longest side in pixels, from 64 (1200); up to 24 megapixels
   --megapixels N       instead of --size, from 1 to 24
   --quality N          orbits per pixel, from 1 to 500 (20): more means less grain
+  --transparent        without the background; only for orbit-regions recipes
   --method recipe|exact|fast
                        how orbits are chosen (recipe)
   --fast               fast track, the same as --method fast: in close framings it can
@@ -150,6 +151,7 @@ static int run_test(const Recipe* own, const Options& q, int side) {
 static int save_photo(const Recipe& r, const std::string& photo, const Options& q, int side) {
     const auto folder = std::filesystem::u8path(photo).parent_path();   // better to know before drawing
     if (!folder.empty() && !std::filesystem::is_directory(folder)) throw Error("there is no folder " + folder.u8string());
+    if (q.transparent && !r.by_regions()) throw Error(NO_TRANSPARENCY);
     const auto t0 = std::chrono::steady_clock::now();
     Context c(false, "viewer");
     std::string reason;
@@ -158,14 +160,14 @@ static int save_photo(const Recipe& r, const std::string& photo, const Options& 
     const auto [w, h] = r.dimensions(side);
     title(r);
     for (auto& a : r.notes) std::cout << "note: " << a << "\n";
-    std::cout << w << " x " << h << " px, " << size_text(r, side) << "\n" << (r.by_regions() ? "" : t->name() + (reason.empty() ? "" : " (no GPU: " + reason + ")") + "\n") << how(r, q.method) << std::endl;
+    std::cout << w << " x " << h << " px, " << size_text(r, side, q.transparent) << (q.transparent ? ", without a background" : "") << "\n" << (r.by_regions() ? "" : t->name() + (reason.empty() ? "" : " (no GPU: " + reason + ")") + "\n") << how(r, q.method) << std::endl;
     {
         ProgressBar bar;
         Drawing d(*t);
         d.set(r, side, q.quality, q.method);
         while (d.advance(.25)) bar.put(d.progress(), "drawing");
         bar.put(1, r.by_regions() ? "saving" : "removing grain and saving");
-        save_png(photo, d.painting().paint(), &r);
+        save_png(photo, d.painting().paint(q.transparent), &r);
     }
     std::cout << photo << "  in " << duration_text(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) << "\n";
     return 0;
@@ -205,6 +207,7 @@ int run_cli(int n, char** v, int (*window)(const Options&)) {
             else if (a == "--info") info_only = true;
             else if (a == "--size") side = whole(MIN_SIDE, MAX_SIDE);
             else if (a == "--megapixels") megapixels = real(1, MAX_MEGAPIXELS);
+            else if (a == "--transparent") q.transparent = true;
             else if (a == "--fast") q.method = Method::Fast;
             else if (a == "--method") {
                 const std::string m = value();
