@@ -7,6 +7,7 @@ struct Options {
     Mode mode = Mode::Auto;
     int threads = 0, quality = 20;
     Method method = DEFAULT_METHOD;
+    bool logo = false;                                                 // the Eidobrot logo instead of a recipe
     bool transparent = false;                                          // the photo, without its background
     int width = 1280, height = 820;                                      // of the window
     std::vector<Reframe> steps;

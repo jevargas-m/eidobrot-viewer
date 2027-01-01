@@ -18,20 +18,22 @@ static std::string help_text(bool window) {
     const std::string program_name = window ? "viewer" : "viewer-min";
     return program_name + (window ? R"( [RECIPE] [options]
 
-RECIPE is a .json, or a PNG that carries its recipe inside.
+RECIPE is a .json, or a PNG that carries its recipe inside; or --logo.
 With no other options it opens the window.
 
   --window WxH         window size in pixels, such as 1600x1000 (1280x820)
 
   --save PHOTO.png     draw the photo without opening the window
 )" : R"( RECIPE [options]
+viewer-min --logo [options]
 viewer-min --test
 
 RECIPE is a .json, or a PNG that carries its recipe inside.
 With no other options it draws the photo and saves it here, with its code in the name.
 
   --save PHOTO.png     save the photo with this name
-)") + R"(  --size N             longest side in pixels, from 64 (1200); up to 24 megapixels
+)") + R"(  --logo               the Eidobrot logo, in place of RECIPE: it is a fractal, built in
+  --size N             longest side in pixels, from 64 (1200); up to 24 megapixels
   --megapixels N       instead of --size, from 1 to 24
   --quality N          orbits per pixel, from 1 to 500 (20): more means less grain
   --transparent        without the background; only for orbit-regions recipes
@@ -207,6 +209,7 @@ int run_cli(int n, char** v, int (*window)(const Options&)) {
             else if (a == "--info") info_only = true;
             else if (a == "--size") side = whole(MIN_SIDE, MAX_SIDE);
             else if (a == "--megapixels") megapixels = real(1, MAX_MEGAPIXELS);
+            else if (a == "--logo") q.logo = true;
             else if (a == "--transparent") q.transparent = true;
             else if (a == "--fast") q.method = Method::Fast;
             else if (a == "--method") {
@@ -232,20 +235,22 @@ int run_cli(int n, char** v, int (*window)(const Options&)) {
             else if (q.path.empty()) q.path = a;
             else throw Error("only one recipe can be opened at a time");
         }
+        if (q.logo && !q.path.empty()) throw Error("--logo takes the place of the recipe: give one or the other");
+        const bool given = q.logo || !q.path.empty();
         const bool headless = !window || info_only || !photo.empty() || !recipe_copy.empty();
         if (!window && n == 1) { std::cout << help_text(false); return 0; }
-        if (q.path.empty() && ((headless && !test) || !q.steps.empty() || !recipe_copy.empty())) throw Error("the recipe is missing. See --help");
+        if (!given && ((headless && !test) || !q.steps.empty() || !recipe_copy.empty())) throw Error("the recipe is missing. See --help");
         if (!headless && !test) return window(q);
 
-        const Recipe r = q.path.empty() ? Recipe{} : reframed(Recipe::open(q.path), q.steps);
+        const Recipe r = given ? reframed(q.logo ? logo_recipe() : Recipe::open(q.path), q.steps) : Recipe{};
         const int limit = r.side_for(MAX_MEGAPIXELS);
         if (megapixels) side = r.side_for(megapixels);
         if (side > limit) throw Error("that photo is over 24 megapixels: with this recipe --size goes up to " + std::to_string(limit));
         if (!recipe_copy.empty()) write_file(recipe_copy, r.to_json().write(2) + "\n"), std::cout << recipe_copy << "\n";
-        if (test) return run_test(q.path.empty() ? nullptr : &r, q, side);
+        if (test) return run_test(given ? &r : nullptr, q, side);
         if (info_only) { print_info(r, q.method); return 0; }
         if (photo.empty() && !recipe_copy.empty()) return 0;
-        if (photo.empty()) photo = free_name("", std::filesystem::u8path(q.path).stem().u8string() + "-" + r.code() + "-" + std::to_string(side), ".png");
+        if (photo.empty()) photo = free_name("", (q.logo ? "eidobrot" : std::filesystem::u8path(q.path).stem().u8string()) + "-" + r.code() + "-" + std::to_string(side), ".png");
         return save_photo(r, photo, q, side);
     } catch (const std::exception& e) {
         std::cerr << program_name << ": " << e.what() << "\n";

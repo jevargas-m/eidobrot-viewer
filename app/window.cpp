@@ -566,7 +566,9 @@ int run_window(const Options& p) {
         glfwSetDropCallback(gl.window, [](GLFWwindow* w, int n, const char** p) { if (n > 0) static_cast<App*>(glfwGetWindowUserPointer(w))->open(p[0]); });
         ImGui_ImplGlfw_InitForOpenGL(gl.window, true);
         ImGui_ImplOpenGL3_Init(gl.compute ? "#version 430" : "#version 330");
-        if (!p.path.empty()) app.open(p.path), app.reframe(p.steps);
+        if (p.logo) app.load(logo_recipe(), "eidobrot");
+        else if (!p.path.empty()) app.open(p.path);
+        app.reframe(p.steps);
         int awake = 3;                                             // a few more frames after each event, so the window settles
         while (!glfwWindowShouldClose(gl.window)) {
             if (app.work()) awake = 3;

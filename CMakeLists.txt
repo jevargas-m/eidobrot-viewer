@@ -21,14 +21,16 @@ else()
   set(WARNINGS -Wall -Wextra)
 endif()
 
-# The test mode's recipes are built into the program
+# The test mode's recipes, and the logo, are built into the program
 file(READ examples/classic.json CLASSIC)
 file(READ examples/tricorn.json TRICORN)
+file(READ assets/logo.json LOGO)
 file(CONFIGURE OUTPUT examples.hpp CONTENT "#pragma once
 static const char EXAMPLE_CLASSIC[] = R\"json(@CLASSIC@)json\";
 static const char EXAMPLE_TRICORN[] = R\"json(@TRICORN@)json\";
+static const char EXAMPLE_LOGO[] = R\"json(@LOGO@)json\";
 " @ONLY)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS examples/classic.json examples/tricorn.json)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS examples/classic.json examples/tricorn.json assets/logo.json)
 
 add_library(core STATIC core/json.cpp core/recipe.cpp core/drawing.cpp core/regions.cpp core/tracer_cpu.cpp)
 # The port: who walks the orbits on this platform's GPU. See ports/README.md
@@ -99,6 +101,7 @@ add_test(NAME core COMMAND tests ${CMAKE_CURRENT_SOURCE_DIR}/spec/test-vectors.j
 add_test(NAME viewer-min COMMAND viewer-min ${CMAKE_CURRENT_SOURCE_DIR}/examples/tricorn.json --engine cpu --size 96 --quality 2 --save min.png)
 add_test(NAME orbit-regions COMMAND viewer-min ${CMAKE_CURRENT_SOURCE_DIR}/examples/eyes.json --size 96 --save regions.png)
 add_test(NAME transparent COMMAND viewer-min ${CMAKE_CURRENT_SOURCE_DIR}/examples/eidobrot.json --size 96 --transparent --save transparent.png)
+add_test(NAME logo COMMAND viewer-min --logo --size 96 --save logo.png)
 
 # Only what this repository builds: not the headers and libraries of GLFW and ImGui
 include(GNUInstallDirs)

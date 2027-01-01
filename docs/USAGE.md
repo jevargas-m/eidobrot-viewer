@@ -31,6 +31,7 @@ The bar goes to the error output, and only when that is a terminal, so scripts a
 | Option | What it does | Default |
 |---|---|---|
 | `--save PHOTO.png` | name of the photo; an existing file is replaced | `RECIPE-CODE-SIZE.png`, never over another file |
+| `--logo` | the Eidobrot logo, in place of `RECIPE`. Its recipe, `assets/logo.json`, is built into the program | |
 | `--size N` | longest side in pixels, from 64 up to 24 megapixels | 1200 |
 | `--megapixels N` | instead of `--size`, from 1 to 24 | |
 | `--quality N` | orbits per pixel, from 1 to 500: more means less grain and more time | 20 |
