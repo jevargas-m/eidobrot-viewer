@@ -6,6 +6,7 @@ recolored. The SVG files hold that picture, 320 px wide (160 in the small icon),
 | File | For |
 |---|---|
 | `logo-dark.svg`, `logo-light.svg` | the figure and the name, without a background, to put on a dark and on a light one |
+| `logo-viewer-dark.svg`, `logo-viewer-light.svg` | the same with "viewer", drawn with the strokes of the name: the heading of this repository |
 | `symbol-transparent.png`, `symbol-navy.png`, `symbol-white.png` | the figure alone, at 1280 px, without a background, on navy and on white |
 | `icon.svg`, `icon-small.svg` | the whole square picture, as the app icon |
 
