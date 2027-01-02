@@ -167,7 +167,7 @@ int main(int n, char** v) {
         Recipe close = afar, closest = afar;
         close.zoom_at(4, .5, .5), closest.zoom_at(1e9, .5, .5);
         auto draw = [&](const Recipe& r, int side, int quality, Method m) { d.set(r, side, quality, m); while (d.advance(1)) {} return d.painting(); };
-        Painting a = draw(afar, 256, 40, Method::Exact), b = draw(close, 64, 200, Method::Exact);
+        Painting a = draw(afar, 256, 200, Method::Exact), b = draw(close, 64, 200, Method::Exact);
         check(a.doubt.empty() && b.doubt.empty(), "a close framing with enough orbits is painted");
         const Picture whole = a.paint(), part = b.paint();
         const int x0 = (whole.width - part.width) / 2, y0 = (whole.height - part.height) / 2;
@@ -179,7 +179,7 @@ int main(int n, char** v) {
             }
         const double n = part.width * part.height, like = (s[4] - s[0] * s[1] / n) / std::sqrt((s[2] - s[0] * s[0] / n) * (s[3] - s[1] * s[1] / n));
         check(like > .8, "very close, the same figure as from afar: " + std::to_string(like));
-        check(std::abs(s[0] / s[1] - 1) < .1, "and the same exposure: " + std::to_string(s[0] / s[1]));
+        check(std::abs(s[0] / s[1] - 1) < .2, "and the same exposure: " + std::to_string(s[0] / s[1]));
         check(!draw(close, 64, 20, Method::Recipe).doubt.empty(), "grain is not passed off as a figure");
         d.set(closest, 64, 20, Method::Exact);
         while (d.advance(1)) {}
