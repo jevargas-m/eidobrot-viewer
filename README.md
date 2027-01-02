@@ -2,8 +2,8 @@
 
 <a href="https://eidobrot.enelviento.com">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg">
-    <img src="assets/logo-light.svg" alt="Eidobrot" width="420">
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-viewer-dark.svg">
+    <img src="assets/logo-viewer-light.svg" alt="Eidobrot Viewer" width="620">
   </picture>
 </a>
 
