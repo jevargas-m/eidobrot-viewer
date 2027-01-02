@@ -159,6 +159,33 @@ int main(int n, char** v) {
         const double e = away(exact), a = away(fast);
         check(e < .6 * a, "up close, the exact drawing is a crop of the whole photo: " + std::to_string(e) + ", and on the fast track " + std::to_string(a));
     }
+    {                                                                  // very close, where few orbits cross: the same figure and exposure as from afar, or none
+        Recipe afar = base;                                            // the one of examples/virgen.json, with one layer
+        afar.view = {-1.55, 0, 1.2}, afar.aspect = .621667, afar.frame = {-.024295, -.255481, .935745, .030862};
+        afar.layers = {{7, 12, .719, .948, .853, {1, 1, 1}}}, afar.background = {0, 0, 0};
+        afar.look(.036, 0), afar.zoom_at(16, .5, .5);
+        Recipe close = afar, closest = afar;
+        close.zoom_at(4, .5, .5), closest.zoom_at(1e9, .5, .5);
+        auto draw = [&](const Recipe& r, int side, int quality, Method m) { d.set(r, side, quality, m); while (d.advance(1)) {} return d.painting(); };
+        Painting a = draw(afar, 256, 40, Method::Exact), b = draw(close, 64, 200, Method::Exact);
+        check(a.doubt.empty() && b.doubt.empty(), "a close framing with enough orbits is painted");
+        const Picture whole = a.paint(), part = b.paint();
+        const int x0 = (whole.width - part.width) / 2, y0 = (whole.height - part.height) / 2;
+        double s[5] = {};
+        for (int y = 0; y < part.height; y++)
+            for (int x = 0; x < part.width; x++) {
+                const double u = part.rgb[size_t(y * part.width + x) * 3], v = whole.rgb[size_t((y + y0) * whole.width + x + x0) * 3];
+                s[0] += u, s[1] += v, s[2] += u * u, s[3] += v * v, s[4] += u * v;
+            }
+        const double n = part.width * part.height, like = (s[4] - s[0] * s[1] / n) / std::sqrt((s[2] - s[0] * s[0] / n) * (s[3] - s[1] * s[1] / n));
+        check(like > .8, "very close, the same figure as from afar: " + std::to_string(like));
+        check(std::abs(s[0] / s[1] - 1) < .1, "and the same exposure: " + std::to_string(s[0] / s[1]));
+        check(!draw(close, 64, 20, Method::Recipe).doubt.empty(), "grain is not passed off as a figure");
+        d.set(closest, 64, 20, Method::Exact);
+        while (d.advance(1)) {}
+        check(d.ready() && !d.painting().doubt.empty(), "without enough orbits it says so");
+        check(draw(base, 64, 20, Method::Recipe).doubt.empty(), "and the whole view raises no doubt");
+    }
     {                                                                  // flat regions: what the orbit does, against what is known exactly
         check(fate_of(2, -2.1, 0, 50, 3).escape == 0 && fate_of(2, .5, 0, 50, 0).escape == 4, "the step at which an orbit escapes");
         for (const auto& [re, im] : {std::pair{.1, .2}, {-.5, .1}, {.24, .01}, {-.74, .005}}) {

@@ -62,6 +62,17 @@ How orbits are looked for changes the figure, not just the grain, and most of al
 
 A recipe with `sampling: exact` is always drawn exact. The program says which method it used.
 
+### How close it can zoom
+
+The closer the framing, the fewer orbits cross it, and a handful of them paints a figure that is not in the fractal. When that happens the viewer
+says so and shows no picture: `viewer-min` saves no photo and returns 1. It depends on the recipe, the place and the method:
+
+- **`recipe`** works over the whole view, so it runs out first. In `examples/virgen.json` that is between 20 and 30 times closer, at the usual quality.
+- **`exact`** looks for the orbits of that framing and goes on until it has enough, which up close takes from seconds to a minute or more on the CPU. In the same recipe
+  it paints 64 times closer, and not 400.
+
+If it says it is too close, zoom out, raise the quality or choose `exact`, as the message suggests.
+
 ### Testing the GPU
 
 ```bash

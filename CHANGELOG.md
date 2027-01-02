@@ -12,6 +12,8 @@ First public version, 0.1.0, for Linux and macOS.
 - **`viewer-min`:** draws a recipe from the terminal at up to 24 megapixels, reframes it and tests the computer.
 - **Method:** by default a recipe is drawn with the sampling it states, over its whole view. `--method exact` gives the true density, and `--fast`
   the previous shortcut, which could change the figure in close framings.
+- **Close framings:** `exact` looks for orbits until it has enough, and keeps the same exposure from one zoom to the next. Where there are too few to paint
+  the figure, with any method, the viewer says so instead of showing a false one.
 - **Progress:** the bar and the time left follow the measured cost of each layer.
 - **`viewer`:** the same, plus a window to look around, zoom and save.
 - **Engines:** CPU, and GPU through OpenGL 4.3 or, on macOS, Metal, by ldelimon. Each port has its folder in `ports/`.

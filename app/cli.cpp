@@ -168,8 +168,10 @@ static int save_photo(const Recipe& r, const std::string& photo, const Options& 
         Drawing d(*t);
         d.set(r, side, q.quality, q.method);
         while (d.advance(.25)) bar.put(d.progress(), "drawing");
+        Painting p = d.painting();
+        if (!p.doubt.empty()) bar.clear(), throw Error(p.doubt + ". No photo was saved");        // better no figure than a false one
         bar.put(1, r.by_regions() ? "saving" : "removing grain and saving");
-        save_png(photo, d.painting().paint(q.transparent), &r);
+        save_png(photo, p.paint(q.transparent), &r);
     }
     std::cout << photo << "  in " << duration_text(std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count()) << "\n";
     return 0;

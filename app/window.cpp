@@ -86,6 +86,7 @@ struct App {
 
     Texture texture;
     Recipe in_texture;
+    std::string doubt;                                                   // why the current framing is not shown
     bool has_texture = false;
     Painter painter;
 
@@ -125,7 +126,7 @@ struct App {
 
     void load(const Recipe& fresh, const std::string& name) {
         r = original = fresh;
-        loaded = true, has_texture = false, error.clear(), notice.clear();
+        loaded = true, has_texture = false, doubt.clear(), error.clear(), notice.clear();
         file_name = name;
         if (!d) d = std::make_unique<Drawing>(*t);
         changed(0);
@@ -179,13 +180,15 @@ struct App {
         if (photo) {
             guarded([&] {
                 if (photo->advance(t->is_gpu() ? .025 : .08)) return;
-                saving = std::async(std::launch::async, [p = photo->painting(), r = photo_recipe, f = photo_path, clear = photo_transparent]() mutable { save_png(f, p.paint(clear), &r); });
+                Painting done = photo->painting();
+                if (!done.doubt.empty()) { error = done.doubt + ". No photo was saved"; photo.reset(); return; }
+                saving = std::async(std::launch::async, [p = std::move(done), r = photo_recipe, f = photo_path, clear = photo_transparent]() mutable { save_png(f, p.paint(clear), &r); });
                 photo.reset();
             });
             return true;
         }
         if (pending && side && glfwGetTime() >= moved_at) {
-            pending = false, shown = -1, generation++;
+            pending = false, shown = -1, generation++, doubt.clear();
             guarded([&] { d->set(r, side, quality, Method(method)); });
         }
         if (d && loaded && !pending) {
@@ -195,7 +198,10 @@ struct App {
                 const double p = d->progress();
                 if (!painter.busy() && d->has_picture() && shown < 1 && (shown < 0 || p >= 1 || p > shown * 1.33 + .01)) {
                     shown = p;
-                    painter.start(d->painting(), r, generation);
+                    Painting now = d->painting();
+                    // A false figure is never shown: while it can still improve, the previous picture stays; at the end, the reason takes its place
+                    if (now.doubt.empty()) painter.start(std::move(now), r, generation);
+                    else if (d->ready()) doubt = now.doubt, has_texture = false;
                 }
             });
         }
@@ -515,7 +521,14 @@ struct App {
             l->AddImage(texture.imgui_id(), at(0, 0), at(1, 1));
         }
         l->PopClipRect();
-        if (!has_texture || (d && d->progress() < 1)) {
+        if (!doubt.empty()) {
+            const float width = std::min(w * .8f, scaled(460));
+            const ImVec2 size = ImGui::CalcTextSize(doubt.c_str(), nullptr, false, width), at(a.x + (w - size.x) / 2, a.y + (h - size.y) / 2);
+            const float m = scaled(14);
+            l->AddRectFilled(ImVec2(at.x - m, at.y - m), ImVec2(at.x + size.x + m, at.y + size.y + m), IM_COL32(20, 18, 40, 235), scaled(6));
+            l->AddText(nullptr, 0, at, IM_COL32(255, 255, 255, 255), doubt.c_str(), nullptr, width);
+        }
+        if ((!has_texture && doubt.empty()) || (d && d->progress() < 1)) {
             const float p = d && !pending ? float(d->progress()) : 0;
             l->AddRectFilled(ImVec2(a.x, b.y - scaled(3)), ImVec2(a.x + w * p, b.y), IM_COL32(255, 200, 90, 220));
         }

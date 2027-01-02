@@ -16,6 +16,13 @@ constexpr int REF_SIDE = 1024, LONG_SIDE = 2048, QUANTILES = 1000;
 // The sampling numbers are the Eidobrot engine's own: they change the figure, not only the grain
 constexpr double REF_GOAL = 6e6, REF_PART = .06, DETAIL_PART = .02;
 constexpr int SEEDS = 60000;
+// Few orbits cross a close framing, and with a handful of seeds the picture is of those orbits and not of the fractal. So the search for exact
+// seeds goes on past its usual rounds until it has enough independent ones, and a picture with fewer than the least is not to be trusted
+constexpr int USUAL_ROUNDS = 30, MOST_ROUNDS = 3000, MOST_GPU_ROUNDS = 10000;
+constexpr double ENOUGH_SEEDS = 5000, LEAST_SEEDS = 1000;
+constexpr double CLOSE = 1. / 16;                                      // framings under this part of the view take their exposure from the count of orbits
+constexpr int COARSE = 24;                                             // blocks along the longest side, to see if the two halves agree on the figure
+constexpr double MOST_NOISE = .7, LITTLE_NOISE = 8;                    // a picture is not trusted if its error there is over this part of its contrast, unless it is under these levels of 255
 constexpr int REF_STEPS = 30, LONG_REF_STEPS = 100, PHOTO_STEPS = 50;
 constexpr double NARROW = 1, VERY_NARROW = .3, OWN_WINDOW = 2.5;
 using Plane = std::vector<float>;
@@ -102,7 +109,7 @@ void Drawing::set(const Recipe& fresh, int side, int samples, Method asked) {
     r = fresh;
     method = r.exact ? Method::Exact : asked;
     const bool exact = method == Method::Exact, as_recipe = method == Method::Recipe;
-    stage = 0, turn = 0, ref_seconds = spent = 0;
+    stage = 0, turn = 0, ref_seconds = spent = 0, given_up = false;
     if (r.by_regions()) { regions.set(r, std::clamp(side, MIN_SIDE, MAX_SIDE), samples); return; }
     auto [w, h] = r.dimensions(std::clamp(side, MIN_SIDE, MAX_SIDE));
     const Canvas photo{r.center()[0], r.center()[1], r.half(), r.frame[3], w, h};
@@ -121,6 +128,7 @@ void Drawing::set(const Recipe& fresh, int side, int samples, Method asked) {
         // The engine drew its 50 to 5000 map of z^2 + c by picking points evenly, not with chains: the true density
         const bool even = as_recipe && long_orbits && f.is_classic();
         g.ref.start = even ? Start::Exact : usual;
+        g.ref.needed = false;                                            // the whole view does not lack orbits: the usual rounds will do
         // A long orbit leaves many more visits: fewer orbits give an equally clean map
         const double fewer = std::clamp(8. / std::max(1, c.minimum), .12, 1.);
         const int L = long_orbits ? LONG_SIDE : REF_SIDE;
@@ -139,31 +147,80 @@ void Drawing::set(const Recipe& fresh, int side, int samples, Method asked) {
 std::string Drawing::ref_key(const Range& g) const { return g.key + "@" + std::to_string(r.view[0]) + "," + std::to_string(r.view[2]) + "/" + std::to_string(int(method)); }
 
 // Where exact chains start: points from the whole plane and from the window, picked by the weight each one must carry
-std::vector<Point> Drawing::make_seeds(const Map& m) {
+struct Drawing::Search {
+    std::mt19937_64 rng{1};
+    std::vector<Point> good;
+    std::vector<float> visits;
+    std::vector<char> in_window;
+    double plane = 0, window = 0;                                      // points tried of each kind
+    double hits = 0, window_hits = 0;                                  // how many of each passed through the window
+    int round = 0;
+    bool window_helps = true;
+};
+
+// Works for about that long; true when it is done
+bool Drawing::find_seeds(Map& m, double seconds, std::vector<Point>& seeds) {
     const size_t N = 1 << 19;                                          // of each kind, in each round
     const double box = m.o.formula.box();
-    std::mt19937_64 rng(1);
-    auto u = [&] { return double(rng() >> 11) * 0x1p-53 - .5; };
-    std::vector<Point> p(2 * N), good, result;
-    std::vector<double> upto;
+    const int most = t.is_gpu() ? MOST_GPU_ROUNDS : MOST_ROUNDS;
+    const auto t0 = Clock::now();
+    if (!m.search) m.search = std::make_shared<Search>();
+    Search& s = *m.search;
+    auto u = [&] { return double(s.rng() >> 11) * 0x1p-53 - .5; };
+    std::vector<Point> p(2 * N);
     std::vector<float> f;
-    double total = 0, total2 = 0;
-    for (int round = 0; round < 30 && (total2 == 0 || total * total / total2 < SEEDS); round++) {
-        for (size_t i = 0; i < N; i++) p[i] = {float(u() * box), float(u() * box)};
-        for (size_t i = N; i < 2 * N; i++) p[i] = {float(m.v.re + u() * m.v.width), float(m.v.im + u() * m.v.width)};
+    std::vector<double> upto;
+    double total = 0, worth = 0;
+    auto weigh = [&] {                                                 // how many seeds of equal weight these are worth
+        double total2 = 0;
+        total = 0, upto.clear();
+        for (size_t i = 0; i < s.good.size(); i++) {
+            const double w = s.visits[i] / (1 / (box * box) + (s.in_window[i] ? s.window / s.plane / (m.v.width * m.v.width) : 0));
+            total += w, total2 += w * w;
+            upto.push_back(total);
+        }
+        worth = total2 > 0 ? total * total / total2 : 0;
+        // The window's own points only tell of orbits that start in it, and by themselves look like plenty: those of the plane say if any are missing
+        m.seeds = std::min(worth, s.hits);
+    };
+    for (bool done = false; !done;) {
+        // At first, half and half. From then on nearly all from the plane: very close, the ones that count hardly ever come from the window
+        const bool usual = s.round < USUAL_ROUNDS;
+        const size_t of_plane = !s.window_helps ? 2 * N : usual ? N : s.round % 8 == 0 ? 0 : 2 * N;
+        auto fill = [&](size_t i, size_t to, auto&& u) {
+            for (; i < std::min(to, of_plane); i++) p[i] = {float(u() * box), float(u() * box)};
+            for (; i < to; i++) p[i] = {float(m.v.re + u() * m.v.width), float(m.v.im + u() * m.v.width)};
+        };
+        if (usual) fill(0, 2 * N, u);
+        else parallel_chunks(2 * N, 1 << 14, [&](size_t a, size_t b) {    // many rounds: each chunk with its own numbers, whatever the threads
+            uint64_t n = (uint64_t(s.round) << 32) + a * 4;
+            fill(a, b, [&] { uint64_t z = ++n * 0x9E3779B97F4A7C15u; z = (z ^ z >> 30) * 0xBF58476D1CE4E5B9u; z = (z ^ z >> 27) * 0x94D049BB133111EBu; return double((z ^ z >> 31) >> 11) * 0x1p-53 - .5; });
+        });
         t.visits(m.o, m.v, p, f);
+        s.plane += double(of_plane), s.window += double(2 * N - of_plane);
+        double found = 0;
         for (size_t i = 0; i < p.size(); i++) {
             if (f[i] <= 0) continue;
-            const double w = f[i] / (1 / (box * box) + (m.v.contains(p[i].x, p[i].y) ? 1 / (m.v.width * m.v.width) : 0));
-            total += w, total2 += w * w;
-            good.push_back(p[i]), upto.push_back(total);
+            s.good.push_back(p[i]), s.visits.push_back(f[i]), s.in_window.push_back(m.v.contains(p[i].x, p[i].y));
+            (i < of_plane ? s.hits : found)++;
         }
+        s.window_hits += found;
+        if (of_plane < 2 * N && ((!usual && found == 0) || s.window_hits > 1e6)) s.window_helps = false;
+        s.round++;
+        const bool late = seconds < since(t0);
+        if (s.round <= USUAL_ROUNDS || s.round % 8 == 0 || late) weigh();
+        done = (m.seeds >= ENOUGH_SEEDS && (worth >= SEEDS || s.round >= USUAL_ROUNDS)) || s.round >= most
+            || (s.round >= USUAL_ROUNDS && !m.needed) || (s.round >= USUAL_ROUNDS && (s.hits + 3 * std::sqrt(s.hits) + 3) * most / s.round < LEAST_SEEDS);      // at this pace it will not get there: better to say so now
+        if (!done && late) return false;
     }
-    for (size_t i = 0, j = 0; !good.empty() && i < size_t(SEEDS); i++) {
-        while (j + 1 < good.size() && upto[j] < (double(i) + .5) / SEEDS * total) j++;
-        result.push_back(good[j]);
+    weigh();
+    m.mass = total / s.plane / (box * box);
+    for (size_t i = 0, j = 0; !s.good.empty() && i < size_t(SEEDS); i++) {
+        while (j + 1 < s.good.size() && upto[j] < (double(i) + .5) / SEEDS * total) j++;
+        seeds.push_back(s.good[j]);
     }
-    return result;
+    m.search.reset();
+    return true;
 }
 
 // Where the chains of the engine's maps start: points of the whole plane and then of the window, round by round, keeping the first ones that
@@ -190,10 +247,14 @@ std::vector<Point> Drawing::engine_seeds(const Map& m) {
     return result;
 }
 
-void Drawing::prepare(Map& m) {
+// false if it ran out of time before finding where to start
+bool Drawing::prepare(Map& m, double seconds) {
     std::vector<Point> s;
-    if (m.start != Start::Loose && (s = m.start == Start::Exact ? make_seeds(m) : engine_seeds(m)).empty()) m.empty = true;          // no orbit in this range passes through here
+    if (m.start == Start::Exact && !find_seeds(m, seconds, s)) return false;
+    if (m.start == Start::Engine) s = engine_seeds(m);
+    if (m.start != Start::Loose && s.empty()) m.empty = true;          // no orbit in this range passes through here
     else m.id = t.open(m.o, m.c, m.v, m.steps, s);
+    return true;
 }
 
 // A stretch of orbits for one map. true if it reached that part of its goal
@@ -230,7 +291,7 @@ bool Drawing::advance(double seconds) {
             const std::string k = ref_key(g);
             reached = references.count(k) > 0;
             if (!reached) {
-                if (!g.ref.id && !g.ref.empty) prepare(g.ref);
+                if (!g.ref.id && !g.ref.empty && !prepare(g.ref, seconds - since(t0))) break;
                 reached = step(g.ref, stage ? 1 : REF_PART, std::max(.005, seconds - since(t0)));
                 if (reached && stage == 2) {
                     references[k] = make_reference(g);
@@ -239,7 +300,12 @@ bool Drawing::advance(double seconds) {
                 }
             }
         } else {
-            if (!g.detail.id && !g.detail.empty) prepare(g.detail);
+            Map& m = g.detail;
+            if (!m.id && !m.empty) {
+                if (m.start == Start::Exact && !m.search) m.needed = shows(g);
+                if (!prepare(m, seconds - since(t0))) break;
+                if (lacks_seeds(m)) { given_up = true; return false; }   // the rest would not save it
+            }
             reached = step(g.detail, stage == 1 ? DETAIL_PART : 1, std::max(.005, seconds - since(t0)));
         }
         if (stage % 2 == 0) ref_seconds += since(t1);
@@ -269,7 +335,7 @@ double Drawing::time_left(double test) {
     double s = 0;
     for (auto& g : ranges) {
         const auto t0 = Clock::now();
-        if (!g.detail.id && !g.detail.empty) prepare(g.detail);
+        if (!g.detail.id && !g.detail.empty) prepare(g.detail, 1e9);
         s += since(t0);
         if (g.detail.empty) continue;
         for (int pass = 0; pass < 2; pass++) {                             // the first pass warms up: the GPU does not know yet how much to dispatch at once
@@ -285,7 +351,7 @@ double Drawing::time_left(double test) {
 // The whole view of one range and its 1000 quantiles, with the same blurs as the engine's maps
 Drawing::Reference Drawing::make_reference(Range& g) {
     const size_t L = REF_SIDE;
-    Reference f{Plane(L * L, 0.f), Plane(QUANTILES, 0.f)};
+    Reference f{Plane(L * L, 0.f), Plane(QUANTILES, 0.f), g.ref.mass};
     if (g.ref.empty || !g.ref.id) return f;
     Plane a, b;
     t.read(g.ref.id, 0, a), t.read(g.ref.id, 1, b);
@@ -334,6 +400,67 @@ double Drawing::mean(const Reference& f, const Canvas& c) const {
     return total / nx / ny;
 }
 
+// The same, by counting, for framings so close that the reference has only a few pixels there: of all the visits to the window, the part that lands in
+// the photo. 0 if there is no way to know
+double Drawing::close_mean(const Range& g, const Reference& f, double total) const {
+    const Map& d = g.detail;
+    const Window &a = d.v, &b = g.ref.v;
+    const double side = 2 * d.c.half, longest = std::max(d.c.width, d.c.height), orbits = d.done[0] + d.done[1];
+    if (!is_close() || orbits <= 0) return 0;
+    const bool same = d.start == g.ref.start && a.re == b.re && a.im == b.im && a.width == b.width;
+    if (!same && (d.mass <= 0 || f.mass <= 0)) return 0;
+    const double landed = total / (orbits * ORBIT_WEIGHT * (a.mirrored() ? 2 : 1)), area = side * side * d.c.width * d.c.height / (longest * longest);
+    return landed * (same ? 1 : d.mass / f.mass) * b.width * b.width / area;
+}
+
+bool Drawing::is_close() const { return 2 * r.half() < CLOSE * r.view[2]; }
+bool Drawing::lacks_seeds(const Map& m) const { return m.start == Start::Exact && m.needed && (m.empty || m.id) && m.seeds < LEAST_SEEDS; }
+
+// Whether a range can be seen in the photo at all. Where it is darker than its black, or there is nothing, missing orbits are no loss
+bool Drawing::shows(Range& g) {
+    const auto it = references.find(ref_key(g));
+    const Reference f = it == references.end() ? make_reference(g) : it->second;
+    const double here = mean(f, g.detail.c);
+    return here > 1e-3 && std::any_of(r.layers.begin(), r.layers.end(), [&](auto& c) { return c.minimum == g.minimum && c.maximum == g.maximum && here > .5 * at_quantile(f.quantiles, c.black); });
+}
+
+// Two checks: that there were enough seeds and, in close framings, that the two halves, which are independent, give the same figure from afar
+std::string Drawing::doubt(const Painting& p) const {
+    if (given_up) return "Too close to paint faithfully: hardly any orbit crosses this framing, and the few found would paint a figure that is not there. Zoom out";
+    if (!is_close()) return "";
+    const int longest = std::max(p.width, p.height), nx = std::max(1, COARSE * p.width / longest), ny = std::max(1, COARSE * p.height / longest);
+    std::vector<std::array<double, 3>> x[2];
+    for (auto& v : x) v.assign(size_t(nx * ny), {p.background[0], p.background[1], p.background[2]});
+    for (size_t k = 0; k < p.maps.size(); k++) {
+        for (int half : {0, 1}) {
+            const Plane& v = half ? p.maps[k].b : p.maps[k].a;
+            std::vector<double> sum(size_t(nx * ny)), count(size_t(nx * ny));
+            for (int j = 0; j < p.height; j++)
+                for (int i = 0; i < p.width; i++) {
+                    const size_t b = size_t(j * ny / p.height * nx + i * nx / p.width);
+                    sum[b] += v[size_t(j) * size_t(p.width) + size_t(i)], count[b]++;
+                }
+            for (auto& t : p.tones)
+                for (size_t b = 0; t.map == k && b < sum.size(); b++)
+                    for (size_t c = 0; c < 3; c++) x[half][b][c] += t.color[c] * std::pow(std::clamp((sum[b] / count[b] - t.lo) / (t.hi - t.lo), 1e-4, 1.), double(t.gamma));
+        }
+    }
+    double error = 0, contrast = 0;
+    for (size_t c = 0; c < 3; c++) {
+        double sum = 0, sum2 = 0;
+        for (size_t b = 0; b < x[0].size(); b++) {
+            const double u = 255 * std::clamp(x[0][b][c], 0., 1.), v = 255 * std::clamp(x[1][b][c], 0., 1.), m = (u + v) / 2;
+            error += (u - v) * (u - v) / 4, sum += m, sum2 += m * m;
+        }
+        contrast += sum2 - sum * sum / double(x[0].size());
+    }
+    const double blocks = double(3 * x[0].size());
+    contrast = std::sqrt(contrast / blocks), error = std::sqrt(error / blocks);
+    if (error <= std::max(LITTLE_NOISE, MOST_NOISE * contrast)) return "";
+    return std::string("Too close to paint faithfully like this: few orbits landed in this framing, and they paint grain and not the figure. Zoom out, ")
+           + (method == Method::Exact ? "or raise the quality" : "raise the quality, or choose the exact method");
+}
+
 Painting Drawing::painting() {
     Painting p;
     if (r.by_regions()) {
@@ -354,7 +481,6 @@ Painting Drawing::painting() {
         const Reference& f = it == references.end() ? fresh : it->second;
         qs.push_back(f.quantiles);
         Painting::Map m;
-        const double target = mean(f, photo);
         for (int k : {0, 1}) {
             Plane& v = k ? m.b : m.a;
             if (g.detail.empty || !g.detail.id || g.detail.done[k] <= 0) { v.assign(photo.pixels(), 0.f); continue; }
@@ -364,6 +490,7 @@ Painting Drawing::painting() {
         double total = 0;
         for (float x : m.a) total += x;
         for (float x : m.b) total += x;
+        const double close = close_mean(g, f, total), target = close > 0 ? close : mean(f, photo);
         if (total > 0)
             for (int k : {0, 1}) {
                 Plane& v = k ? m.b : m.a;
@@ -380,6 +507,7 @@ Painting Drawing::painting() {
         const float lo = at_quantile(q, c.black), hi = std::max(at_quantile(q, c.black + (1 - c.black) * c.span), lo * 1.25f) + eps;
         p.tones.push_back({i, lo, hi, float(c.gamma), {float(c.color[0]), float(c.color[1]), float(c.color[2])}});
     }
+    p.doubt = doubt(p);
     return p;
 }
 
