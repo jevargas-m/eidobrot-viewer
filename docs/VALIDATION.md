@@ -75,6 +75,28 @@ imitation of the engine's in C++, checked against one real preview: 0.998.
 | `exact` | 0.975 | 13 of 60 |
 | `fast`, which was the only one before | 0.975 | 21 of 60 |
 
+### Close framings
+
+![Four drawings of the same place, 64 times closer than the recipe](images/close-framing.jpg)
+
+*`examples/virgen.json`, moved 3.6 % to the right and 64 times closer. From left to right: the same place cut out of a photo taken from four times farther
+away; `recipe` and `exact` as they were before; and `exact` now.*
+
+Two things went wrong up close. The search for seeds gave up after 30 rounds, or even sooner if the ones inside the framing looked like plenty, and a few orbits painted
+spots that are not there. And the exposure came from a 1024 px map of the whole view, where such a framing is a few pixels. Now the
+search goes on until it has 5,000 independent seeds, and the exposure comes from counting orbits. Against the cut-out, at 32 px on the longest side:
+
+| `exact`, 256 px, quality 60 | Correlation | Mean difference, of 255 |
+|---|---|---|
+| Before | 0.86 | 19.1 |
+| Now | 0.96 | 5.9 |
+| Stopping at 1,000 seeds | 0.96 | 7.8 |
+| Stopping at 300 | 0.91 | 9.6 |
+
+So with fewer than 1,000 seeds the viewer paints nothing and says why. It does the same if, in a framing under 1/16 of the view, its two independent halves
+disagree: when noise is over 0.7 of the contrast of the picture, seen in 24 blocks. Both limits come from three recipes, so reports of a false figure that gets through, or of a good one
+rejected, are welcome.
+
 ### Speed
 
 Seconds of wall clock for the whole `viewer-min`, saving included, on one recipe of `z^2 + c`. At 2048 px these are medians of 3 runs at quality 20
